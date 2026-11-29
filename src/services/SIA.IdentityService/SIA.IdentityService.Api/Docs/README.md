@@ -258,6 +258,94 @@ Por lo tanto:
 * Revocar el rol `Teacher` no elimina el perfil docente.
 * Los datos profesionales, laborales y académicos del personal no pertenecen a `IdentityService`.
 
+
+#### Vínculo técnico con el perfil académico
+
+`IdentityService` inicia la vinculación y la desvinculación, pero no es propietario de la relación ni la persiste en su base de datos.
+
+La decisión está registrada en `docs/architecture/ADR-02-staff-account-link.md`. Esta sección describe el diseño acordado en SIA-158; su implementación todavía no está completa.
+
+##### Contratos públicos
+
+Ambos exigen la política `Users.Manage`. `TenantId` se obtiene del token.
+
+```http
+PUT /api/users/{userId}/staff-profile
+
+{
+  "personId": "00000000-0000-0000-0000-000000000000"
+}
+```
+
+Responde `200 OK` con `userId`, `personId` y `linked`.
+
+```http
+DELETE /api/users/{userId}/staff-profile/{personId}
+```
+
+Responde `204 No Content`. `personId` va en la ruta porque `IdentityService` no lo conserva.
+
+##### Validaciones
+
+Al vincular:
+
+* La cuenta existe y pertenece al tenant del administrador.
+* La cuenta está en estado `Active`; se rechazan las bloqueadas o inactivas.
+* La cuenta tiene asignado al menos uno de los roles `Teacher`, `Coordinator` o `DivisionHead`.
+* `PersonId` es un identificador válido.
+
+Al desvincular solo se exige que la cuenta exista y pertenezca al tenant, para poder retirar vínculos de cuentas bloqueadas o sin roles.
+
+##### Llamada a AcademicStaffService
+
+```http
+PUT /api/internal/persons/{personId}/account-link
+DELETE /api/internal/persons/{personId}/account-link/{userId}
+```
+
+La llamada envía el token del administrador, `X-Service-Key` y `X-Correlation-Id`.
+
+Al vincular, el cuerpo de la llamada interna incluye la cuenta y su correo:
+
+```json
+{
+  "userId": "00000000-0000-0000-0000-000000000000",
+  "email": "persona@institucion.edu"
+}
+```
+
+El correo de la cuenta debe coincidir con el correo institucional de la persona. `AcademicStaffService` hace la comparación, sin distinguir mayúsculas ni espacios en los extremos, y responde `409` si no coincide, incluso al repetir un vínculo existente. El correo no se registra en logs.
+
+La llamada tiene un timeout de 5 segundos y no se reintenta automáticamente.
+
+Configuración:
+
+* `Services:AcademicStaffService:BaseUrl`.
+* `Services:AcademicStaffService:ServiceKey`: secreto; se define en User Secrets, variables de entorno o Key Vault.
+
+##### Respuestas de error
+
+| Estado | Caso |
+|---|---|
+| `400` | Identificadores no válidos |
+| `401` / `403` | El administrador no está autenticado o no tiene el permiso |
+| `404` | La cuenta o la persona no existen en el tenant. Un `404` de `AcademicStaffService` se propaga como `404` |
+| `409` | Cuenta no activa o sin rol de personal. Un `409` de `AcademicStaffService`, incluido el correo que no coincide, se propaga como `409` |
+| `502` | `AcademicStaffService` responde `400`, `401`, `403`, `5xx`, un estado no previsto o un `200` con cuerpo inválido; se registra un error |
+| `503` | Timeout o `AcademicStaffService` inalcanzable |
+
+`IdentityService` no conserva `PersonId`, `TeacherId`, `CoordinatorId` ni `DivisionHeadId` dentro de `User`.
+
+La relación persistida por `AcademicStaffService` mantiene:
+
+```text
+UserId != PersonId != TeacherId
+```
+
+Ambas operaciones son idempotentes. Repetir el mismo vínculo no crea registros adicionales y vincular cualquiera de los identificadores con otro extremo produce un conflicto.
+
+Bloquear una cuenta o revocar un rol no elimina el vínculo.
+
 ### SchoolControlService
 
 `SchoolControlService` es propietario de la información escolar del alumno.
