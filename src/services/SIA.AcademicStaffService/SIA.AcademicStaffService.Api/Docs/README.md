@@ -159,6 +159,125 @@ Entre sus responsabilidades se encuentran:
 
 Por lo tanto, `AcademicStaffService` no debe asumir responsabilidades de asignación, horarios o carga académica.
 
+
+## Vínculo entre cuenta institucional y perfil académico
+
+`AcademicStaffService` es propietario del vínculo entre una cuenta institucional y la persona del personal académico.
+
+La relación se conserva en `Person` mediante una referencia externa opcional a `UserId`.
+
+Conceptualmente:
+
+```text
+IdentityService.UserId
+          ↓
+AcademicStaffService.Person.UserId
+          ↓
+Teacher / Coordinator / DivisionHead
+```
+
+Esta relación no convierte a `AcademicStaffService` en propietario de la cuenta ni convierte a `IdentityService` en propietario del perfil académico.
+
+Se mantiene la independencia entre identificadores:
+
+```text
+UserId != PersonId != TeacherId
+```
+
+La decisión está registrada en `docs/architecture/ADR-02-staff-account-link.md`. Esta sección describe el diseño acordado en SIA-158; su implementación todavía no está completa.
+
+### Reglas técnicas del vínculo
+
+* Una `Person` puede existir sin una cuenta institucional vinculada.
+* Una `Person` solo puede vincularse con un `UserId`.
+* Dentro de un tenant, un `UserId` solo puede vincularse con una `Person`. La unicidad es `(TenantId, UserId)`.
+* Los perfiles `Teacher`, `Coordinator` y `DivisionHead` continúan relacionándose mediante `PersonId`.
+* Una cuenta puede resolver varios perfiles compatibles cuando pertenecen a la misma `Person`.
+* No se permiten vínculos entre cuentas y personas de tenants diferentes.
+* No se puede vincular una `Person` inactiva.
+* El correo de la cuenta debe coincidir con el correo institucional (`Person.Email`), sin distinguir mayúsculas ni espacios en los extremos. Si no coincide se responde `409`, incluso al repetir un vínculo existente. Un cambio posterior de correo no elimina el vínculo.
+* Repetir el mismo vínculo produce un resultado exitoso e idempotente.
+* Intentar sustituir cualquiera de los extremos de un vínculo existente produce un conflicto. Para cambiarlo, primero se desvincula.
+* No existen llaves foráneas ni consultas directas entre las bases de datos de ambos servicios.
+
+### Dirección de la comunicación
+
+La vinculación y la desvinculación se realizan mediante comunicación HTTP síncrona desde `IdentityService` hacia `AcademicStaffService`. `IdentityService` valida la cuenta antes de llamar, con un timeout de 5 segundos y sin reintentos automáticos.
+
+### Contratos internos
+
+Ambas operaciones exigen:
+
+| Header | Uso |
+|---|---|
+| `Authorization` | Token del administrador, con el permiso `Users.Manage`. De él se obtienen `TenantId` y el actor |
+| `X-Service-Key` | Demuestra que la llamada proviene de `IdentityService` |
+| `X-Correlation-Id` | Trazabilidad; se devuelve en la respuesta y se incluye en el evento |
+
+Vincular:
+
+```http
+PUT /api/internal/persons/{personId}/account-link
+
+{
+  "userId": "00000000-0000-0000-0000-000000000000",
+  "email": "persona@institucion.edu"
+}
+```
+
+`email` es el correo de la cuenta. No se registra en logs ni se incluye en mensajes de error ni en eventos.
+
+Responde `200 OK` con `personId`, `userId` y `linked`. `linked` es `true` cuando el vínculo se crea y `false` cuando ya existía.
+
+Desvincular:
+
+```http
+DELETE /api/internal/persons/{personId}/account-link/{userId}
+```
+
+Responde `204 No Content`, también cuando la persona ya no tiene vínculo.
+
+| Estado | Caso |
+|---|---|
+| `400` | Identificadores no válidos |
+| `401` | Sin token o token no válido |
+| `403` | Sin el permiso requerido, o `X-Service-Key` ausente o incorrecta |
+| `404` | La persona no existe en el tenant |
+| `409` | La persona está inactiva o el correo no coincide (al vincular), está vinculada a otra cuenta, o la cuenta está vinculada a otra persona |
+
+`TenantId` nunca se recibe en el cuerpo ni en la ruta.
+
+### Resolución del perfil autenticado
+
+Los BFF no deben consultar directamente las bases de datos de Identity ni AcademicStaff.
+
+Para resolver los perfiles académicos del usuario autenticado, `AcademicStaffService` expone:
+
+```http
+GET /api/internal/staff-profiles/me
+```
+
+El servicio utilizará:
+
+* `sub` como `UserId`.
+* `tenant_id` como `TenantId`.
+
+La operación se autoriza con el token del propio usuario y no exige `X-Service-Key`.
+
+La respuesta contiene:
+
+* `UserId`.
+* `PersonId`.
+* `TeacherId`, cuando exista un perfil docente activo.
+* `CoordinatorId`, cuando exista un perfil de coordinador activo.
+* Los identificadores de los `DivisionHead` activos relacionados con la persona.
+
+Si no hay vínculo o la `Person` está inactiva, responde `404`.
+
+El identificador de un perfil no sustituye al rol: los consumidores deben exigir además el rol correspondiente del token.
+
+De esta manera, `TeacherBff` podrá obtener el `TeacherId` correspondiente sin utilizar `UserId` como sustituto del identificador docente.
+
 ## Eventos que publica
 
 Los contratos de integración actuales del servicio se encuentran versionados como `v1`.
@@ -169,6 +288,8 @@ Los contratos de integración actuales del servicio se encuentran versionados co
 * `PersonUpdatedIntegrationEvent.v1`
 * `PersonActivatedIntegrationEvent.v1`
 * `PersonDeactivatedIntegrationEvent.v1`
+* `PersonAccountLinkedIntegrationEvent.v1` (acordado en SIA-158, pendiente de implementar)
+* `PersonAccountUnlinkedIntegrationEvent.v1` (acordado en SIA-158, pendiente de implementar)
 
 ### Teacher
 

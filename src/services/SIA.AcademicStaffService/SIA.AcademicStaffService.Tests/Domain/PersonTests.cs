@@ -21,6 +21,7 @@ public sealed class PersonTests
 
         Assert.NotEqual(Guid.Empty, person.Id);
         Assert.Equal(tenantId, person.TenantId);
+        Assert.Null(person.UserId);
         Assert.Equal("EMP-0001", person.EmployeeNumber);
         Assert.Equal("Ana", person.FirstName);
         Assert.Equal("García", person.PaternalLastName);
@@ -86,6 +87,57 @@ public sealed class PersonTests
     {
         Assert.Throws<ArgumentException>(() => new Person(
             Guid.NewGuid(), "EMP-0001", "Ana", "García", "López", "Maestría", "ana@example.com", ""));
+    }
+
+    [Fact]
+    public void LinkUser_WithValidUserId_ShouldLinkUser()
+    {
+        var person = CreateValidPerson();
+        var userId = Guid.NewGuid();
+
+        var changed = person.LinkUser(userId);
+
+        Assert.True(changed);
+        Assert.Equal(userId, person.UserId);
+        Assert.NotNull(person.UpdatedAtUtc);
+    }
+
+    [Fact]
+    public void LinkUser_WithEmptyUserId_ShouldThrowArgumentException()
+    {
+        var person = CreateValidPerson();
+
+        Assert.Throws<ArgumentException>(() => person.LinkUser(Guid.Empty));
+    }
+
+    [Fact]
+    public void LinkUser_WithSameUserId_ShouldBeIdempotent()
+    {
+        var person = CreateValidPerson();
+        var userId = Guid.NewGuid();
+
+        person.LinkUser(userId);
+        var updatedAtUtc = person.UpdatedAtUtc;
+
+        var changed = person.LinkUser(userId);
+
+        Assert.False(changed);
+        Assert.Equal(userId, person.UserId);
+        Assert.Equal(updatedAtUtc, person.UpdatedAtUtc);
+    }
+
+    [Fact]
+    public void LinkUser_WithDifferentUserId_ShouldThrowInvalidOperationException()
+    {
+        var person = CreateValidPerson();
+        var originalUserId = Guid.NewGuid();
+
+        person.LinkUser(originalUserId);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => person.LinkUser(Guid.NewGuid()));
+
+        Assert.Equal("La persona ya está vinculada con otra cuenta.", exception.Message);
+        Assert.Equal(originalUserId, person.UserId);
     }
 
     [Fact]

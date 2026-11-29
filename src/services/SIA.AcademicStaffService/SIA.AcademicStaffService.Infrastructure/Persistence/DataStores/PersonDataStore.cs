@@ -32,6 +32,19 @@ public sealed class PersonDataStore : IPersonDataStore
             cancellationToken);
     }
 
+    public Task<bool> UserIdExistsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        return _dbContext.Persons
+                .AsNoTracking()
+                .AnyAsync(person => person.UserId == userId, cancellationToken);
+    }
+
+    public async Task LinkUserAsync(Person person, CancellationToken cancellationToken)
+    {
+        _dbContext.Persons.Update(person);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task AddPersonWithOutboxAsync(Person person, PersonCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
         var payload = JsonSerializer.Serialize(integrationEvent);

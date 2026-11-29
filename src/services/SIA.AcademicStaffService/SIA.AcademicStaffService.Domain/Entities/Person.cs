@@ -70,6 +70,7 @@ public sealed class Person
     }
 
     public Guid Id { get; private set; }
+    public Guid? UserId { get; private set; }
     public Guid TenantId { get; private set; }
     public string EmployeeNumber { get; private set; } = string.Empty;
     public string FirstName { get; private set; } = string.Empty;
@@ -81,6 +82,29 @@ public sealed class Person
     public bool Status { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime? UpdatedAtUtc { get; private set; }
+
+    public bool LinkUser(Guid userId)
+    {
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("El usuario es obligatorio.", nameof(userId));
+        }
+
+        if (UserId == userId)
+        {
+            return false;
+        }
+
+        if (UserId.HasValue)
+        {
+            throw new InvalidOperationException("La persona ya está vinculada con otra cuenta.");
+        }
+
+        UserId = userId;
+        UpdatedAtUtc = DateTime.UtcNow;
+
+        return true;
+    }
 
     public void Update(
         string firstName,
