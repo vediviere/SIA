@@ -11,6 +11,10 @@ public interface IPersonDataStore
 
     Task<Person?> GetPersonByIdAsync(Guid tenantId, Guid personId, CancellationToken cancellationToken);
 
+    Task<bool> UserIdExistsAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task LinkUserAsync(Person person, CancellationToken cancellationToken);
+
     Task UpdatePersonWithOutboxAsync(Person person, PersonUpdatedIntegrationEvent integrationEvent, CancellationToken cancellationToken);
 
     Task ActivatePersonWithOutboxAsync(Person person, PersonActivatedIntegrationEvent integrationEvent, CancellationToken cancellationToken);

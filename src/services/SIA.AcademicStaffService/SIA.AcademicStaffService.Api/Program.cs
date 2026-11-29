@@ -53,7 +53,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+  options.AddPolicy("Users.Manage", policy => policy.RequireClaim("permission", "Users.Manage"));
+});
 
 builder.Services.AddOpenApi(options =>
 {
@@ -165,10 +168,12 @@ builder.Services.AddScoped<DeactivateDivisionHeadUseCase>();
 
 builder.Services.AddScoped<IPersonDataStore, PersonDataStore>();
 builder.Services.AddScoped<IPersonQueries, PersonQueries>();
+builder.Services.AddScoped<IStaffProfileQueries, StaffProfileQueries>();
 builder.Services.AddScoped<CreatePersonUseCase>();
 builder.Services.AddScoped<UpdatePersonUseCase>();
 builder.Services.AddScoped<ActivatePersonUseCase>();
 builder.Services.AddScoped<DeactivatePersonUseCase>();
+builder.Services.AddScoped<LinkAccountUseCase>();
 
 builder.Services.AddScoped<ICoordinatorDataStore, CoordinatorDataStore>();
 builder.Services.AddScoped<ICoordinatorQueries, CoordinatorQueries>();
