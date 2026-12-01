@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using SIA.IdentityService.Application.Common.Exceptions;
 using SIA.IdentityService.Application.Interfaces.DataStores;
 using SIA.IdentityService.Domain.Entities;
 using SIA.IdentityService.Domain.Enums;
@@ -31,7 +32,16 @@ public sealed class RefreshTokenDataStore : IRefreshTokenDataStore
   public async Task RotateAsync(RefreshToken currentToken, RefreshToken newToken, CancellationToken cancellationToken)
   {
     await _dbContext.RefreshTokens.AddAsync(newToken, cancellationToken);
-    await _dbContext.SaveChangesAsync(cancellationToken);
+
+    try
+    {
+      await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+      // Otra solicitud rotó el mismo token primero: este uso ya no es válido.
+      throw new RefreshTokenException();
+    }
   }
 
   public Task RevokeAsync(RefreshToken refreshToken, CancellationToken cancellationToken)

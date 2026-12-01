@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using SIA.IdentityService.Application.Common.Exceptions;
 using SIA.IdentityService.Domain.Entities;
 using SIA.IdentityService.Domain.Enums;
 using SIA.IdentityService.Infrastructure.Persistence.Contexts;
@@ -44,10 +45,44 @@ public sealed class RefreshTokenDataStoreTests
         Assert.Equal(second.Id, Assert.Single(values.RootElement.GetProperty("RevokedTokenIds").EnumerateArray()).GetGuid());
     }
 
-    private static IdentityDbContext CreateContext()
+    [Fact]
+    public async Task RotateAsync_WhenTheSameTokenIsRotatedConcurrently_ShouldRejectTheSecondRotation()
+    {
+        var databaseName = Guid.NewGuid().ToString();
+        var userId = Guid.NewGuid();
+        var original = new RefreshToken(userId, "hash-original", DateTime.UtcNow.AddDays(7));
+
+        await using (var seedContext = CreateContext(databaseName))
+        {
+            seedContext.RefreshTokens.Add(original);
+            await seedContext.SaveChangesAsync();
+        }
+
+        await using var firstContext = CreateContext(databaseName);
+        await using var secondContext = CreateContext(databaseName);
+        var firstStore = new RefreshTokenDataStore(firstContext);
+        var secondStore = new RefreshTokenDataStore(secondContext);
+        var firstCopy = (await firstStore.GetByHashAsync("hash-original", CancellationToken.None))!;
+        var secondCopy = (await secondStore.GetByHashAsync("hash-original", CancellationToken.None))!;
+
+        await firstStore.RotateAsync(firstCopy, firstCopy.Rotate("hash-a", DateTime.UtcNow.AddDays(7)), CancellationToken.None);
+
+        await Assert.ThrowsAsync<RefreshTokenException>(() =>
+            secondStore.RotateAsync(secondCopy, secondCopy.Rotate("hash-b", DateTime.UtcNow.AddDays(7)), CancellationToken.None));
+
+        await using var verificationContext = CreateContext(databaseName);
+        var stored = await verificationContext.RefreshTokens.AsNoTracking().SingleAsync(token => token.TokenHash == "hash-original");
+        var firstReplacement = await verificationContext.RefreshTokens.AsNoTracking().SingleAsync(token => token.TokenHash == "hash-a");
+        Assert.Equal(firstReplacement.Id, stored.ReplacedByTokenId);
+
+        // InMemory no es transaccional y conserva el insert de "hash-b"; en SQL Server SaveChangesAsync
+        // revierte el insert junto con la actualización rechazada.
+    }
+
+    private static IdentityDbContext CreateContext(string? databaseName = null)
     {
         var options = new DbContextOptionsBuilder<IdentityDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .UseInMemoryDatabase(databaseName ?? Guid.NewGuid().ToString())
             .Options;
 
         return new IdentityDbContext(options);

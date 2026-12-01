@@ -172,7 +172,7 @@ Los refresh tokens forman parte de la infraestructura de autenticación administ
 * Presentar de nuevo un token `Rotated` se trata como reutilización: se revocan todos los tokens activos de su familia (`ReuseDetected`) y se registra `RefreshTokenReuseDetected` en `AuditLog` con la familia y los tokens revocados, nunca el token ni su hash.
 * El cliente recibe el mismo `401` que con cualquier token inválido, para no revelar la detección.
 * Un token revocado por logout o por cambio de cuenta, o expirado, solo es inválido: no dispara la revocación de la familia.
-* Dos renovaciones simultáneas con el mismo token se interpretan como reutilización y cierran la sesión; el cliente debe serializar sus renovaciones.
+* Dos renovaciones simultáneas con el mismo token: `RevokedAtUtc` es token de concurrencia, así que solo una rota y la otra recibe `401` sin revocar la familia. Si después se reintenta con ese token, ya cuenta como reutilización; el cliente debe serializar sus renovaciones.
 
 ## Información técnica persistida
 

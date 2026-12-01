@@ -17,7 +17,8 @@ public sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refresh
     builder.Property(token => token.TokenHash).HasMaxLength(64).IsRequired();
     builder.Property(token => token.CreatedAtUtc).IsRequired();
     builder.Property(token => token.ExpiresAtUtc).IsRequired();
-    builder.Property(token => token.RevokedAtUtc);
+    // Token de concurrencia: dos renovaciones simultáneas no pueden rotar el mismo token.
+    builder.Property(token => token.RevokedAtUtc).IsConcurrencyToken();
     builder.Property(token => token.FamilyId).IsRequired();
     builder.Property(token => token.ReplacedByTokenId);
     builder.Property(token => token.RevocationReason).HasConversion<int?>();
