@@ -11,7 +11,7 @@ public interface IPersonDataStore
 
     Task<Person?> GetPersonByIdAsync(Guid tenantId, Guid personId, CancellationToken cancellationToken);
 
-    Task<bool> UserIdExistsAsync(Guid userId, CancellationToken cancellationToken);
+    Task<bool> UserIdExistsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
 
     Task LinkUserAsync(Person person, CancellationToken cancellationToken);
 
