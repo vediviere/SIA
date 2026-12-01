@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SIA.AcademicStaffService.Api.Security;
 using SIA.AcademicStaffService.Application.Interfaces;
 using SIA.AcademicStaffService.Application.UseCases.Persons;
 using SIA.AcademicStaffService.Contracts.Requests.Persons;
@@ -8,7 +9,8 @@ using SIA.AcademicStaffService.Contracts.Responses.Persons;
 namespace SIA.AcademicStaffService.Api.Controllers.PersonsController;
 
 [ApiController]
-[Authorize(Policy = "Users.Manage")]
+[Authorize(Policy = AuthorizationPolicies.UsersManage)]
+[Authorize(Policy = AuthorizationPolicies.IdentityServiceKey)]
 [Route("api/internal/persons")]
 public sealed class PersonAccountLinksController : ControllerBase
 {

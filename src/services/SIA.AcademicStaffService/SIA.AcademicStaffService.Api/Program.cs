@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Microsoft.AspNetCore.Authorization;
 using SIA.AcademicStaffService.Api.Security;
+using SIA.AcademicStaffService.Api.Security.ServiceKeys;
 using SIA.AcademicStaffService.Application.Interfaces;
 using SIA.AcademicStaffService.Application.Interfaces.DataStores;
 using SIA.AcademicStaffService.Application.Interfaces.Queries;
@@ -54,9 +56,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
+var serviceKeyOptions = new ServiceKeyOptions();
+builder.Configuration.GetSection(ServiceKeyOptions.SectionName).Bind(serviceKeyOptions);
+serviceKeyOptions.GetActiveKeys();
+
+builder.Services.AddSingleton(serviceKeyOptions);
+builder.Services.AddSingleton<IAuthorizationHandler, IdentityServiceKeyHandler>();
+
 builder.Services.AddAuthorization(options =>
 {
-  options.AddPolicy("Users.Manage", policy => policy.RequireClaim("permission", "Users.Manage"));
+    options.AddPolicy(AuthorizationPolicies.UsersManage, policy => policy.RequireClaim("permission", "Users.Manage"));
+    options.AddPolicy(AuthorizationPolicies.IdentityServiceKey, policy => policy
+        .RequireAuthenticatedUser()
+        .AddRequirements(new IdentityServiceKeyRequirement()));
 });
 
 builder.Services.AddOpenApi(options =>
