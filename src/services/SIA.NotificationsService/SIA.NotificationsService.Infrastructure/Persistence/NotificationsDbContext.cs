@@ -1,0 +1,20 @@
+using Microsoft.EntityFrameworkCore;
+using SIA.NotificationsService.Infrastructure.Persistence.Entities;
+
+namespace SIA.NotificationsService.Infrastructure.Persistence;
+
+public sealed class NotificationsDbContext : DbContext
+{
+    public NotificationsDbContext(DbContextOptions<NotificationsDbContext> options) : base(options)
+    {
+    }
+
+    public DbSet<NotificationRecord> NotificationRecords => Set<NotificationRecord>();
+    public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(NotificationsDbContext).Assembly);
+    }
+}
