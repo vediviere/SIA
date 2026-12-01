@@ -161,8 +161,18 @@ Mantiene información como:
 * Fecha de creación.
 * Fecha de expiración.
 * Fecha de revocación.
+* Familia (`FamilyId`): la sesión que inicia en el login; los tokens rotados la heredan.
+* Token que lo reemplazó (`ReplacedByTokenId`) y motivo de revocación (`Rotated`, `Logout`, `AccountChanged`, `ReuseDetected`).
 
 Los refresh tokens forman parte de la infraestructura de autenticación administrada por `IdentityService`.
+
+#### Rotación y detección de reutilización (IDENT-20)
+
+* Cada refresh token sirve una sola vez: al usarlo se emite uno nuevo de la misma familia y el anterior queda como `Rotated`.
+* Presentar de nuevo un token `Rotated` se trata como reutilización: se revocan todos los tokens activos de su familia (`ReuseDetected`) y se registra `RefreshTokenReuseDetected` en `AuditLog` con la familia y los tokens revocados, nunca el token ni su hash.
+* El cliente recibe el mismo `401` que con cualquier token inválido, para no revelar la detección.
+* Un token revocado por logout o por cambio de cuenta, o expirado, solo es inválido: no dispara la revocación de la familia.
+* Dos renovaciones simultáneas con el mismo token se interpretan como reutilización y cierran la sesión; el cliente debe serializar sus renovaciones.
 
 ## Información técnica persistida
 
