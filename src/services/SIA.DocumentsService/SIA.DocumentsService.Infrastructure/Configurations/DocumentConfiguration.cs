@@ -34,6 +34,22 @@ public sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.Version)
             .IsRequired();
 
+        // Foto de datos en JSON (unos KB por versión; ADR-04, sección 2.1).
+        builder.Property(document => document.DataSnapshot)
+            .IsRequired();
+
+        builder.Property(document => document.TemplateVersion)
+            .IsRequired();
+
+        // El membrete con que se emitió la versión no se puede borrar mientras un documento lo use.
+        builder.Property(document => document.LetterheadId)
+            .IsRequired();
+
+        builder.HasOne<Letterhead>()
+            .WithMany()
+            .HasForeignKey(document => document.LetterheadId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.Property(document => document.Status)
             .HasConversion<string>()
             .HasMaxLength(20)

@@ -74,10 +74,17 @@ namespace SIA.DocumentsService.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DataSnapshot")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("DocumentType")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("LetterheadId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("SourceId")
                         .HasColumnType("uniqueidentifier");
@@ -95,6 +102,9 @@ namespace SIA.DocumentsService.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("SupersededAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("TemplateVersion")
+                        .HasColumnType("int");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
 
@@ -102,6 +112,8 @@ namespace SIA.DocumentsService.Infrastructure.Persistence.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LetterheadId");
 
                     b.HasIndex("TenantId", "SourceType", "SourceId");
 
@@ -373,6 +385,15 @@ namespace SIA.DocumentsService.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId");
 
                     b.ToTable("TeacherReferences", (string)null);
+                });
+
+            modelBuilder.Entity("SIA.DocumentsService.Domain.Entities.Document", b =>
+                {
+                    b.HasOne("SIA.DocumentsService.Domain.Entities.Letterhead", null)
+                        .WithMany()
+                        .HasForeignKey("LetterheadId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SIA.DocumentsService.Domain.Entities.Letterhead", b =>

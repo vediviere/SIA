@@ -10,6 +10,7 @@ using SIA.DocumentsService.Application.Interfaces.DataStores;
 using SIA.DocumentsService.Application.Interfaces.Documents;
 using SIA.DocumentsService.Application.Interfaces.Queries;
 using SIA.DocumentsService.Infrastructure.Documents;
+using SIA.DocumentsService.Application.UseCases.Documents;
 using SIA.DocumentsService.Application.UseCases.Letterheads;
 using SIA.DocumentsService.Application.UseCases.References;
 using SIA.DocumentsService.Infrastructure.MessageBus.Consumers.References;
@@ -70,6 +71,10 @@ builder.Services.AddScoped<IInboxStore, InboxStore>();
 // Generación del PDF con MigraDoc 6.2.4 y foto de datos en JSON (ADR-04, secciones 2 y 7).
 builder.Services.AddSingleton<IAcademicLoadDocumentRenderer, MigraDocAcademicLoadRenderer>();
 builder.Services.AddSingleton<IDocumentDataSerializer, DocumentDataJsonSerializer>();
+builder.Services.AddScoped<IDocumentDataStore, DocumentDataStore>();
+builder.Services.AddScoped<IDocumentQueries, DocumentQueries>();
+builder.Services.AddScoped<RegisterAcademicLoadDocumentUseCase>();
+builder.Services.AddScoped<RenderDocumentUseCase>();
 
 // Membretes por tenant y vigencia (ADR-04, sección 2.2).
 builder.Services.AddScoped<ILetterheadDataStore, LetterheadDataStore>();

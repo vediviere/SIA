@@ -32,6 +32,9 @@ Primer caso de uso: documentos oficiales de carga académica aprobada (PLAN-09, 
 | `DocumentType` | `AcademicLoadIndividual` o `AcademicLoadGeneral` (PLAN-09) |
 | `SourceType`, `SourceId` | Recurso de negocio que originó el documento (p. ej. `AcademicLoad` y su Id) |
 | `Version`, `Status` | Versión del documento; `Current` o `Superseded` |
+| `DataSnapshot` | Foto de datos de esa versión en JSON (ADR-04, sección 2.1) |
+| `TemplateVersion` | Versión de plantilla con la que se emitió (ADR-04, sección 2.3) |
+| `LetterheadId` | Membrete vigente en la fecha de emisión; no se puede borrar mientras un documento lo use |
 | `CorrelationId` | Correlación del evento que lo generó |
 | `CreatedAtUtc`, `SupersededAtUtc` | Fechas de generación y de reemplazo |
 
@@ -64,6 +67,11 @@ El PDF se genera al descargar a partir de la **foto de datos** y del membrete vi
 | `MigraDocAcademicLoadRenderer` | Infrastructure | PDFsharp-MigraDoc 6.2.4 (MIT, versión fijada; ADR-04, sección 7). |
 | `AcademicLoadTemplateV1` | Infrastructure | Diseño provisional del oficio individual y del general. El formato institucional de referencia será la versión 2; la v1 no se modifica. |
 | `DocumentFontResolver` | Infrastructure | Liberation Sans (SIL OFL 1.1, licencia en `Documents/Fonts`) incrustada en el ensamblado; no depende de las fuentes del servidor. |
+
+Casos de uso:
+
+* `RegisterAcademicLoadDocumentUseCase`: guarda una versión con su foto, la plantilla vigente y el membrete vigente en la fecha de emisión. Sin membrete vigente no se registra nada (`409`). Si la foto, el membrete y la plantilla son iguales a los de la versión vigente, no crea otra versión; si cambian, crea la siguiente y la anterior queda como histórico. Lo invocará el consumidor del evento de carga oficializada.
+* `RenderDocumentUseCase`: regenera el PDF de una versión solo con lo guardado (su foto, su plantilla y su membrete). No usa datos actuales; si el membrete de esa versión no existe, no lo sustituye por otro. La autorización por rol y ámbito (PLAN-09, sección 7) la aplicará el endpoint de descarga.
 
 Para revisar el diseño a mano, define `SIA_DOCUMENTS_SAMPLE_DIR` al correr las pruebas y se guardan `oficio-individual.pdf` y `oficio-general.pdf` en esa carpeta.
 
