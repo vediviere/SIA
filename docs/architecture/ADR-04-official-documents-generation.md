@@ -106,7 +106,7 @@ Se usa **PDFsharp-MigraDoc 6.2.4**, publicada con licencia **MIT** (metadatos de
 
 * **Versión fijada en 6.2.4.** A partir de la 6.5.0 la librería pasó a **AGPL-3.0 o licencia comercial** y verifica la licencia en tiempo de ejecución (`PdfSharpLicenseException`). No se actualiza a 6.5.0 o posterior sin una decisión explícita.
 * **Dependencia vulnerable:** el paquete arrastra `System.Security.Cryptography.Pkcs` 8.0.1 (NU1902/NU1903); se fija una versión parchada en el proyecto que la use.
-* **Fuentes:** el archivo de la fuente se incluye con la plantilla y se registra con un `IFontResolver` propio. Los contenedores Linux no traen fuentes, y así un documento regenerado conserva su aspecto (sección 2.3).
+* **Fuentes:** se usa **Liberation Sans 2.1.5** (SIL OFL 1.1, misma métrica que Arial), incrustada en el ensamblado de Infrastructure junto con su licencia y registrada con un `IFontResolver` propio. Los contenedores Linux no traen fuentes, y así un documento regenerado conserva su aspecto (sección 2.3).
 * **Aislamiento:** la librería solo se usa en `SIA.DocumentsService.Infrastructure`, detrás de una interfaz de Application. Cambiarla no afecta dominio ni casos de uso.
 * **Uso:** cada descarga arma su propio documento; MigraDoc no permite renderizar dos veces el mismo objeto.
 * **Diseño:** colores, fuentes, márgenes, tablas e imágenes los define la plantilla; se tomará como base el formato institucional de referencia del PLAN-09.

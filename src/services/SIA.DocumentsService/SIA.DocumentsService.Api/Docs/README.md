@@ -51,6 +51,22 @@ using (tenantScope.Begin(context.Message.TenantId))
 }
 ```
 
+## Generación del PDF (DOC-02, SIA-181)
+
+El PDF se genera al descargar a partir de la **foto de datos** y del membrete vigente en la fecha del documento (ADR-04). Piezas:
+
+| Pieza | Capa | Detalle |
+|---|---|---|
+| `AcademicLoadDocumentData` | Domain | Foto de datos del oficio (PLAN-09, sección 5): institución, periodo y sus fechas, programa, Jefe de División, docente (solo individual), asignaturas y actividades de apoyo. Valida que el oficio no salga incompleto. |
+| `AcademicLoadTotals` | Domain | Totales del PLAN-09: frente a grupo = teóricas + prácticas; total = frente a grupo + apoyo; los créditos van aparte y no se suman a las horas. |
+| `IAcademicLoadDocumentRenderer` | Application | Genera el PDF con una versión de plantilla concreta. |
+| `IDocumentDataSerializer` | Application | Guarda y lee la foto en JSON (`schemaVersion`, enums como texto). Al leer, se vuelven a validar los datos. |
+| `MigraDocAcademicLoadRenderer` | Infrastructure | PDFsharp-MigraDoc 6.2.4 (MIT, versión fijada; ADR-04, sección 7). |
+| `AcademicLoadTemplateV1` | Infrastructure | Diseño provisional del oficio individual y del general. El formato institucional de referencia será la versión 2; la v1 no se modifica. |
+| `DocumentFontResolver` | Infrastructure | Liberation Sans (SIL OFL 1.1, licencia en `Documents/Fonts`) incrustada en el ensamblado; no depende de las fuentes del servidor. |
+
+Para revisar el diseño a mano, define `SIA_DOCUMENTS_SAMPLE_DIR` al correr las pruebas y se guardan `oficio-individual.pdf` y `oficio-general.pdf` en esa carpeta.
+
 ## Membretes por tenant y vigencia (DOC-02, SIA-181)
 
 Cada tenant registra su membrete con una **fecha de vigencia** (ADR-04, sección 2.2). Un documento usa el membrete con la vigencia más reciente que no sea posterior a su fecha, así un documento pasado conserva el suyo. Un membrete no se modifica: para cambiarlo se registra otro con una fecha nueva.
