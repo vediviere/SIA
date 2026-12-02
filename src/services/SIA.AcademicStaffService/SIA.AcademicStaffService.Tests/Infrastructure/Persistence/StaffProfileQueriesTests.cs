@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SIA.AcademicStaffService.Domain.Entities;
 using SIA.AcademicStaffService.Infrastructure.Persistence.Contexts;
 using SIA.AcademicStaffService.Infrastructure.Persistence.Queries;
+using SIA.AcademicStaffService.Tests.Common.Fakes;
 
 namespace SIA.AcademicStaffService.Tests.Infrastructure.Persistence;
 
@@ -12,7 +13,7 @@ public sealed class StaffProfileQueriesTests
     {
         var tenantId = Guid.NewGuid();
         var userId = Guid.NewGuid();
-        await using var dbContext = CreateContext();
+        await using var dbContext = CreateContext(tenantId);
         var person = AddLinkedPerson(dbContext, tenantId, userId);
         var teacher = new Teacher(tenantId, person.Id, "Perfil", "Tiempo completo", 40);
         var coordinator = new Coordinator(tenantId, person.Id);
@@ -38,7 +39,7 @@ public sealed class StaffProfileQueriesTests
     {
         var tenantId = Guid.NewGuid();
         var userId = Guid.NewGuid();
-        await using var dbContext = CreateContext();
+        await using var dbContext = CreateContext(tenantId);
         var person = AddLinkedPerson(dbContext, tenantId, userId);
         var teacher = new Teacher(tenantId, person.Id, "Perfil", "Tiempo completo", 40);
         teacher.Deactivate();
@@ -63,7 +64,7 @@ public sealed class StaffProfileQueriesTests
     {
         var tenantId = Guid.NewGuid();
         var userId = Guid.NewGuid();
-        await using var dbContext = CreateContext();
+        await using var dbContext = CreateContext(tenantId);
         var person = AddLinkedPerson(dbContext, tenantId, userId);
         person.Deactivate();
         dbContext.Add(new Teacher(tenantId, person.Id, "Perfil", "Tiempo completo", 40));
@@ -78,11 +79,12 @@ public sealed class StaffProfileQueriesTests
     public async Task GetByUserIdAsync_WhenAccountIsLinkedInAnotherTenant_ShouldReturnNull()
     {
         var userId = Guid.NewGuid();
-        await using var dbContext = CreateContext();
+        var tenantId = Guid.NewGuid();
+        await using var dbContext = CreateContext(tenantId);
         AddLinkedPerson(dbContext, Guid.NewGuid(), userId);
         await dbContext.SaveChangesAsync();
 
-        var profile = await new StaffProfileQueries(dbContext).GetByUserIdAsync(Guid.NewGuid(), userId, CancellationToken.None);
+        var profile = await new StaffProfileQueries(dbContext).GetByUserIdAsync(tenantId, userId, CancellationToken.None);
 
         Assert.Null(profile);
     }
@@ -92,7 +94,7 @@ public sealed class StaffProfileQueriesTests
     {
         var tenantId = Guid.NewGuid();
         var userId = Guid.NewGuid();
-        await using var dbContext = CreateContext();
+        await using var dbContext = CreateContext(tenantId);
         var person = AddLinkedPerson(dbContext, tenantId, userId);
         dbContext.Add(new Teacher(Guid.NewGuid(), person.Id, "Perfil", "Tiempo completo", 40));
         await dbContext.SaveChangesAsync();
@@ -103,13 +105,15 @@ public sealed class StaffProfileQueriesTests
         Assert.Null(profile.TeacherId);
     }
 
-    private static AcademicStaffDbContext CreateContext()
+    // El contexto opera con el tenant que consulta, como en producción (filtro global, ADR-03). Sin la guarda de
+    // escritura, para poder sembrar datos de otro tenant y comprobar que la consulta no los ve.
+    private static AcademicStaffDbContext CreateContext(Guid currentTenantId)
     {
         var options = new DbContextOptionsBuilder<AcademicStaffDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
 
-        return new AcademicStaffDbContext(options);
+        return new AcademicStaffDbContext(options, new FakeCurrentTenant(currentTenantId));
     }
 
     private static Person AddLinkedPerson(AcademicStaffDbContext dbContext, Guid tenantId, Guid userId)
