@@ -26,6 +26,8 @@ public sealed class DocumentsDbContext : DbContext, ITenantFilteredDbContext
 
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
 
+    public DbSet<Letterhead> Letterheads => Set<Letterhead>();
+
     // Copias locales de datos de referencia alimentadas por eventos (ADR-04, sección 6).
     public DbSet<PersonReference> PersonReferences => Set<PersonReference>();
 

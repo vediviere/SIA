@@ -51,6 +51,27 @@ using (tenantScope.Begin(context.Message.TenantId))
 }
 ```
 
+## Membretes por tenant y vigencia (DOC-02, SIA-181)
+
+Cada tenant registra su membrete con una **fecha de vigencia** (ADR-04, sección 2.2). Un documento usa el membrete con la vigencia más reciente que no sea posterior a su fecha, así un documento pasado conserva el suyo. Un membrete no se modifica: para cambiarlo se registra otro con una fecha nueva.
+
+| Endpoint | Uso |
+|---|---|
+| `POST api/letterheads` | Registra un membrete (`multipart/form-data`): `ValidFrom`, `InstitutionName`, `Place`, `HeaderImage` (obligatoria) y `FooterImage` (opcional). `201`, `400` si los datos o la imagen no son válidos, `409` si ya existe esa fecha de vigencia |
+| `GET api/letterheads` | Membretes del tenant, del más reciente al más antiguo (sin imágenes) |
+| `GET api/letterheads/status` | Indica si el periodo vigente necesita membrete nuevo (`RequiresUpdate`); lo usa el frontend para el recordatorio |
+| `GET api/letterheads/{id}/header-image`, `.../footer-image` | Descarga la imagen para revisarla |
+
+Reglas:
+
+* Todos los endpoints requieren el rol `Administrator` (provisional hasta la matriz de permisos, SIA-183) y operan solo sobre el tenant del token.
+* **Imágenes:** PNG o JPEG de hasta 1 MB. El tipo se detecta por el contenido del archivo, no por la extensión ni por el tipo que declare el cliente; cualquier otro formato (incluido SVG) se rechaza.
+* **Recordatorio:** `RequiresUpdate` es `true` si no hay membrete para hoy o si el membrete en uso empezó antes que el periodo académico vigente (tomado de las copias locales de AcademicService). Sin periodo vigente no se pide cambio.
+* **Almacenamiento:** las imágenes se guardan en la tabla `Letterheads` (son pocas por tenant y semestre). Los listados no leen los bytes.
+* El nombre de la institución y el lugar se capturan aquí porque TenancyService no publica eventos (ADR-04, sección 6.1).
+* No se publica evento de integración: ningún otro servicio usa el membrete.
+* El frontend debe llegar a estos endpoints a través del BFF administrativo (pendiente).
+
 ## Copias locales de datos de referencia (DOC-02, SIA-181)
 
 Para armar la foto de datos sin llamar a otros servicios, DocumentsService guarda una copia mínima de los nombres y textos que usa el oficio (ADR-04, sección 6). DocumentsService **no es dueño** de estos datos; solo los lee al generar un documento.

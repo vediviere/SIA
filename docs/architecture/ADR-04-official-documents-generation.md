@@ -52,7 +52,7 @@ Cada documento guarda la versión de la plantilla (diseño) con que se generó. 
 
 1. **Librería para generar el PDF — decidido (2 de diciembre de 2026): PDFsharp-MigraDoc 6.2.4 (MIT).** Ver sección 7.
 2. **Origen de la foto de datos — decidido (2 de diciembre de 2026): solo eventos, sin llamadas HTTP.** Ver sección 6.
-3. **Endpoint de membretes** (subir y consultar vigencias) y el estado que usará el frontend para el recordatorio.
+3. **Endpoint de membretes — implementado:** `api/letterheads` en DocumentsService (registro, listado, imágenes y `status` para el recordatorio). Las imágenes (PNG/JPEG, máximo 1 MB) se guardan en la base del servicio: son pocas por tenant y semestre. Detalle en el README del servicio.
 
 ## 6. Origen de la foto de datos
 

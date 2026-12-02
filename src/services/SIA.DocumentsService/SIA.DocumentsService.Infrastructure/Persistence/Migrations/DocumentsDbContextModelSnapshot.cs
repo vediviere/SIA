@@ -111,6 +111,42 @@ namespace SIA.DocumentsService.Infrastructure.Persistence.Migrations
                     b.ToTable("Documents", (string)null);
                 });
 
+            modelBuilder.Entity("SIA.DocumentsService.Domain.Entities.Letterhead", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("LetterheadId");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("InstitutionName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Place")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("ValidFrom")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "ValidFrom")
+                        .IsUnique();
+
+                    b.ToTable("Letterheads", (string)null);
+                });
+
             modelBuilder.Entity("SIA.DocumentsService.Domain.References.AcademicPeriodReference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -337,6 +373,62 @@ namespace SIA.DocumentsService.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId");
 
                     b.ToTable("TeacherReferences", (string)null);
+                });
+
+            modelBuilder.Entity("SIA.DocumentsService.Domain.Entities.Letterhead", b =>
+                {
+                    b.OwnsOne("SIA.DocumentsService.Domain.Entities.LetterheadImage", "FooterImage", b1 =>
+                        {
+                            b1.Property<Guid>("LetterheadId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<byte[]>("Content")
+                                .IsRequired()
+                                .HasColumnType("varbinary(max)")
+                                .HasColumnName("FooterImageContent");
+
+                            b1.Property<string>("ContentType")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)")
+                                .HasColumnName("FooterImageContentType");
+
+                            b1.HasKey("LetterheadId");
+
+                            b1.ToTable("Letterheads");
+
+                            b1.WithOwner()
+                                .HasForeignKey("LetterheadId");
+                        });
+
+                    b.OwnsOne("SIA.DocumentsService.Domain.Entities.LetterheadImage", "HeaderImage", b1 =>
+                        {
+                            b1.Property<Guid>("LetterheadId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<byte[]>("Content")
+                                .IsRequired()
+                                .HasColumnType("varbinary(max)")
+                                .HasColumnName("HeaderImageContent");
+
+                            b1.Property<string>("ContentType")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)")
+                                .HasColumnName("HeaderImageContentType");
+
+                            b1.HasKey("LetterheadId");
+
+                            b1.ToTable("Letterheads");
+
+                            b1.WithOwner()
+                                .HasForeignKey("LetterheadId");
+                        });
+
+                    b.Navigation("FooterImage");
+
+                    b.Navigation("HeaderImage")
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

@@ -7,10 +7,13 @@ using SIA.BuildingBlocks.Messaging.Inbox;
 using SIA.BuildingBlocks.WebApi.ExceptionHandling;
 using SIA.BuildingBlocks.WebApi.Tenancy;
 using SIA.DocumentsService.Application.Interfaces.DataStores;
+using SIA.DocumentsService.Application.Interfaces.Queries;
+using SIA.DocumentsService.Application.UseCases.Letterheads;
 using SIA.DocumentsService.Application.UseCases.References;
 using SIA.DocumentsService.Infrastructure.MessageBus.Consumers.References;
 using SIA.DocumentsService.Infrastructure.Persistence.Contexts;
 using SIA.DocumentsService.Infrastructure.Persistence.DataStores;
+using SIA.DocumentsService.Infrastructure.Persistence.Queries;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,6 +64,14 @@ builder.Services.AddDbContext<DocumentsDbContext>(options =>
 });
 
 builder.Services.AddScoped<IInboxStore, InboxStore>();
+
+// Membretes por tenant y vigencia (ADR-04, sección 2.2).
+builder.Services.AddScoped<ILetterheadDataStore, LetterheadDataStore>();
+builder.Services.AddScoped<ILetterheadQueries, LetterheadQueries>();
+builder.Services.AddScoped<CreateLetterheadUseCase>();
+builder.Services.AddScoped<GetLetterheadsUseCase>();
+builder.Services.AddScoped<GetLetterheadImageUseCase>();
+builder.Services.AddScoped<GetLetterheadStatusUseCase>();
 
 // Copias locales de datos de referencia (ADR-04, sección 6).
 builder.Services.AddScoped<IReferenceDataStore, ReferenceDataStore>();
