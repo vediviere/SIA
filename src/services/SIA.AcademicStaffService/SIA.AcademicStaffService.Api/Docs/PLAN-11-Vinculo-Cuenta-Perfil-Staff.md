@@ -4,7 +4,7 @@
 * Servicio propietario: `AcademicStaffService`
 * Servicio que orquesta: `IdentityService`
 * Decisión de arquitectura: `docs/architecture/ADR-02-staff-account-link.md` (Propuesto)
-* Estado: diseño acordado; implementación parcial
+* Estado: diseño acordado; AcademicStaffService completo (pasos 0 a 4); IdentityService con pasos 5 y 6 en el PR de la parte B; falta el paso 7
 
 ## 1. Objetivo
 
@@ -188,9 +188,20 @@ dotnet ef migrations add AddPersonUserId \
   -s src/services/SIA.AcademicStaffService/SIA.AcademicStaffService.Api
 ```
 
-La migración debe aplicarse antes de desplegar el código que usa la columna. La configuración actual define el índice solo sobre `UserId`; debe corregirse antes de generarla.
+La migración debe aplicarse antes de desplegar el código que usa la columna.
+
+Implementada en SIA-187 como `20261201204624_AddPersonUserId`. La migración excluye a mano la FK sombra `TeacherCompetencies.TeacherId1`, que EF genera por la configuración de `TeacherCompetency` y es ajena a esta feature; mientras esa configuración no se corrija, `dotnet ef migrations has-pending-model-changes` reporta cambios pendientes y cualquier migración nueva del servicio volverá a incluirla.
 
 `UserId` es token de concurrencia. Las operaciones existentes sobre `Person` (actualizar, activar, desactivar) pueden detectar un conflicto si coinciden con una vinculación; deben responder `409` y no `500`.
+
+Implementado en SIA-187: `PersonDataStore` convierte `DbUpdateConcurrencyException` en `PersonConcurrencyConflictException` (`409`) al actualizar, activar, desactivar o vincular. La violación del índice único por dos vinculaciones simultáneas (`DbUpdateException`) se resuelve en el paso 2 (regla 12).
+
+Implementado en el paso 2 (SIA-158, parte A):
+
+* Vincular y desvincular escriben solo `UserId` y `UpdatedAtUtc` (regla 13): la persona viene rastreada desde la consulta y no se llama a `Update()`, que marcaría todas las columnas.
+* El vínculo y su evento (`PersonAccountLinked` o `PersonAccountUnlinked`) se guardan en el mismo `SaveChangesAsync`. Si falla, el mensaje del Outbox se retira del contexto.
+* Regla 12: si otra solicitud cambió la persona primero (`DbUpdateConcurrencyException`), el caso de uso vuelve a leerla; si quedó con el mismo vínculo responde `200` con `linked: false`, y si quedó con otro, `409`. Si otra persona del tenant tomó la misma cuenta (índice único, errores 2601/2627 de SQL Server), responde `409` (`UserAlreadyLinkedException`).
+* Desvincular simultáneamente: quien pierde recibe `204` si la persona ya quedó sin vínculo.
 
 ## 8. Contratos HTTP
 
@@ -299,7 +310,7 @@ Publicados por `AcademicStaffService` mediante Outbox, en la misma transacción 
 | Persistencia | Unicidad por tenant, concurrencia, Outbox en la misma transacción |
 | `staff-profiles/me` | Aislamiento por tenant, persona inactiva, perfiles inactivos, varios `DivisionHead` |
 
-Los fakes deben respetar `TenantId` y `UserId`; los actuales no lo hacen y la prueba de aislamiento por tenant no demuestra nada.
+Los fakes deben respetar `TenantId` y `UserId`. `FakePersonDataStore` ya lo hace (SIA-187); los fakes que agreguen los pasos siguientes deben cumplirlo también.
 
 ## 11. Criterios de aceptación
 
@@ -360,7 +371,7 @@ Ninguna. Las planteadas se resolvieron así:
 
 ## 13. Condición de liberación: ticket de permisos
 
-**SIA-158 no se libera mientras este ticket esté abierto.** Pendiente de crear en Jira.
+**SIA-158 no se libera mientras este ticket esté abierto.** Registrado en Jira como SIA-183.
 
 * **Título:** Restringir por rol los endpoints de personal en `AcademicStaffService`.
 * **Problema:** los controllers de `Persons`, `Teachers`, `Coordinators`, `DivisionHeads` y `TeacherCompetencies` exigen solo autenticación, también en escrituras. Con el vínculo, un usuario podría crearse un perfil y obtenerlo como propio, o cambiar `Person.Email` y anular la comprobación de correo. La deuda es anterior a esta feature.
@@ -374,13 +385,13 @@ Ninguna. Las planteadas se resolvieron así:
 
 | Paso | Contenido | Servicio | Tamaño | `junior-friendly` | Depende de |
 |---|---|---|---|---|---|
-| 0 | Retirar la reindentación y el BOM ajenos a la feature | AcademicStaff | S | Sí | — |
-| 1 | Persistencia del vínculo: dominio, unicidad por tenant, concurrencia y migración | AcademicStaff | M | No | 0 |
-| 2 | Vincular y desvincular con validación de correo, eventos y Outbox | AcademicStaff | M | No | 1 |
-| 3 | Endpoints internos protegidos con `X-Service-Key` | AcademicStaff | M | No | 2 |
-| 4 | `staff-profiles/me`: solo activos y errores `ProblemDetails` | AcademicStaff | S | Sí | 1 |
-| 5 | Cliente HTTP, timeout, registro en DI, errores `502`/`503` y warning `NU1510` | Identity | M | No | Contratos de 3 |
-| 6 | Endpoints y casos de uso de vinculación y desvinculación | Identity | M | No | 5 |
+| 0 | Retirar la reindentación y el BOM ajenos a la feature (**cumplido**: las ramas nuevas parten de `develop` sin ese ruido) | AcademicStaff | S | Sí | — |
+| 1 | Persistencia del vínculo: dominio, unicidad por tenant, concurrencia y migración (**hecho en SIA-187**) | AcademicStaff | M | No | 0 |
+| 2 | Vincular y desvincular con validación de correo, eventos y Outbox (**hecho**, parte A) | AcademicStaff | M | No | 1 |
+| 3 | Endpoints internos protegidos con `X-Service-Key` (**hecho**, parte A) | AcademicStaff | M | No | 2 |
+| 4 | `staff-profiles/me`: solo activos y errores `ProblemDetails` (**hecho**, parte A) | AcademicStaff | S | Sí | 1 |
+| 5 | Cliente HTTP, timeout, registro en DI, errores `502`/`503` y warning `NU1510` (**hecho**, parte B) | Identity | M | No | Contratos de 3 |
+| 6 | Endpoints y casos de uso de vinculación y desvinculación (**hecho**, parte B) | Identity | M | No | 5 |
 | 7 | Pruebas de integración y autorización de extremo a extremo | Ambos | M | No | 3, 4, 6 |
 
 Tamaños: S hasta un día; M de dos a tres días. Cada paso incluye sus pruebas unitarias.
@@ -389,7 +400,8 @@ Tamaños: S hasta un día; M de dos a tres días. Cada paso incluye sus pruebas 
 
 | Ticket | Relación con SIA-158 |
 |---|---|
-| Permisos de los endpoints de personal | La bloquea |
-| Exposición de la vinculación en `AdminBff` | Posterior |
+| SIA-183: Permisos de los endpoints de personal | La bloquea |
+| SIA-184: Exposición de la vinculación en `AdminBff` | Posterior |
+| SIA-187: Migración `AddPersonUserId` con unicidad por tenant | Cubre el paso 1 |
 | `.editorconfig` del repositorio | Independiente |
 | Prueba de arquitectura que falla por `IndicatorService` | Independiente; afecta la Definition of Done |

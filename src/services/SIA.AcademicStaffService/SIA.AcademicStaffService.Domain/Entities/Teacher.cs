@@ -1,6 +1,8 @@
-﻿namespace SIA.AcademicStaffService.Domain.Entities;
+﻿using SIA.BuildingBlocks.Domain.Tenancy;
 
-public sealed class Teacher
+namespace SIA.AcademicStaffService.Domain.Entities;
+
+public sealed class Teacher : ITenantOwned
 {
     private Teacher()
     {

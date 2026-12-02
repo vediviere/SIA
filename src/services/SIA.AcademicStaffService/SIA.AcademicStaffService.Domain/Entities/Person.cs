@@ -1,6 +1,8 @@
-﻿namespace SIA.AcademicStaffService.Domain.Entities;
+﻿using SIA.BuildingBlocks.Domain.Tenancy;
 
-public sealed class Person
+namespace SIA.AcademicStaffService.Domain.Entities;
+
+public sealed class Person : ITenantOwned
 {
     private Person()
     {
@@ -104,6 +106,44 @@ public sealed class Person
         UpdatedAtUtc = DateTime.UtcNow;
 
         return true;
+    }
+
+    /// <summary>
+    /// Quita el vínculo con la cuenta indicada (PLAN-11, reglas 17 a 19).
+    /// </summary>
+    /// <returns><c>false</c> si la persona no tenía vínculo; en ese caso no cambia nada.</returns>
+    /// <exception cref="InvalidOperationException">La persona está vinculada con otra cuenta.</exception>
+    public bool UnlinkUser(Guid userId)
+    {
+        if (userId == Guid.Empty)
+        {
+            throw new ArgumentException("El usuario es obligatorio.", nameof(userId));
+        }
+
+        if (!UserId.HasValue)
+        {
+            return false;
+        }
+
+        if (UserId != userId)
+        {
+            throw new InvalidOperationException("La persona está vinculada con otra cuenta.");
+        }
+
+        UserId = null;
+        UpdatedAtUtc = DateTime.UtcNow;
+
+        return true;
+    }
+
+    /// <summary>
+    /// Compara el correo de la cuenta con el de la persona sin distinguir mayúsculas ni espacios en los extremos
+    /// (PLAN-11, regla 8).
+    /// </summary>
+    public bool EmailMatches(string? email)
+    {
+        return !string.IsNullOrWhiteSpace(email)
+            && string.Equals(Email.Trim(), email.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     public void Update(

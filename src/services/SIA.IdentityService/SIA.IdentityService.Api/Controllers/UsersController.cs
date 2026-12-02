@@ -90,7 +90,7 @@ public sealed class UsersController : ControllerBase
   [ProducesResponseType(StatusCodes.Status401Unauthorized)]
   public async Task<ActionResult<LoginResponse>> Refresh([FromBody] RefreshRequest request, CancellationToken cancellationToken)
   {
-    var response = await _refreshUseCase.ExecuteAsync(request, cancellationToken);
+    var response = await _refreshUseCase.ExecuteAsync(request, Guid.NewGuid(), cancellationToken);
 
     return Ok(response);
   }
