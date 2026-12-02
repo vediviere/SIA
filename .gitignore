@@ -485,3 +485,7 @@ $RECYCLE.BIN/
 /src/services/SIA.SchoolControlService/SIA.SchoolControlService.Api/appsettings.json
 /tests/Bff/SIA.AdminBff.Tests
 /src/services/SIA.AcademicStaffService/SIA.AcademicStaffService.Api/Docs/PLAN-05-Crear-Etiquetas-TagCompetency.md
+
+# Claude Code: configuración personal y worktrees locales (no se versionan)
+.claude/settings.local.json
+.claude/worktrees/

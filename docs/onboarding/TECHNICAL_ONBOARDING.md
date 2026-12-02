@@ -625,6 +625,16 @@ Ejemplo:
 git checkout -b feature/SIA-XX-descripcion
 ```
 
+## Formato de archivos
+
+El repositorio incluye `.editorconfig` y `.gitattributes`. Visual Studio, Rider y VS Code los aplican automáticamente:
+
+* C#: 4 espacios, UTF-8 con BOM y namespaces file-scoped en archivos nuevos.
+* XML, JSON, YAML y archivos de proyecto: 2 espacios.
+* El repositorio guarda los archivos con fin de línea LF; cada sistema hace checkout con su propio formato.
+
+No se reformatea en masa el código existente. Al editar un archivo, solo se ajustan las líneas que cambian, para que el diff refleje únicamente el trabajo de la tarea.
+
 ---
 
 # 19. Pull Requests

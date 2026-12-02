@@ -24,8 +24,10 @@ using SIA.AcademicStaffService.Contracts.IntegrationEvents.TeacherCompetency;
 using SIA.AcademicStaffService.Infrastructure.Persistence.Contexts;
 using SIA.AcademicStaffService.Infrastructure.Persistence.DataStores;
 using SIA.AcademicStaffService.Infrastructure.Persistence.Queries;
+using SIA.BuildingBlocks.Infrastructure.Tenancy;
 using SIA.BuildingBlocks.Messaging.Outbox;
 using SIA.BuildingBlocks.WebApi.ExceptionHandling;
+using SIA.BuildingBlocks.WebApi.Tenancy;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -105,6 +107,9 @@ builder.Services.AddDbContext<AcademicStaffDbContext>(options =>
     {
         sqlOptions.EnableRetryOnFailure();
     });
+
+    // Guarda de escritura del filtro de tenant (ADR-03).
+    options.AddInterceptors(new TenantWriteGuardInterceptor());
 });
 
 builder.Services.AddMassTransit(configurator =>
@@ -202,7 +207,7 @@ builder.Services.AddScoped<ActivateTeacherCompetencyUseCase>();
 builder.Services.AddScoped<DeactivateTeacherCompetencyUseCase>();
 
 builder.Services.AddSiaExceptionHandling();
-builder.Services.AddHttpContextAccessor();
+builder.Services.AddSiaCurrentTenant();
 builder.Services.AddScoped<ITenantContext, TenantContext>();
 
 var app = builder.Build();
