@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SIA.AcademicStaffService.Application.Common.Exceptions;
 using SIA.AcademicStaffService.Application.Interfaces.DataStores;
@@ -13,6 +14,10 @@ namespace SIA.AcademicStaffService.Infrastructure.Persistence.DataStores;
 
 public sealed class PersonDataStore : IPersonDataStore
 {
+    // Violación de índice único en SQL Server.
+    private const int UniqueIndexViolation = 2601;
+    private const int UniqueConstraintViolation = 2627;
+
     private readonly AcademicStaffDbContext _dbContext;
 
     public PersonDataStore(AcademicStaffDbContext dbContext)
@@ -43,10 +48,60 @@ public sealed class PersonDataStore : IPersonDataStore
             .AnyAsync(person => person.TenantId == tenantId && person.UserId == userId, cancellationToken);
     }
 
-    public async Task LinkUserAsync(Person person, CancellationToken cancellationToken)
+    public Task LinkUserWithOutboxAsync(Person person, PersonAccountLinkedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
     {
-        _dbContext.Persons.Update(person);
-        await SavePersonChangesAsync(person, cancellationToken);
+        var outboxMessage = new OutboxMessage(
+            AcademicStaffIntegrationEventTypes.PersonAccountLinkedV1,
+            JsonSerializer.Serialize(integrationEvent),
+            integrationEvent.CorrelationId);
+
+        return SaveLinkChangeAsync(person, outboxMessage, cancellationToken);
+    }
+
+    public Task UnlinkUserWithOutboxAsync(Person person, PersonAccountUnlinkedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
+    {
+        var outboxMessage = new OutboxMessage(
+            AcademicStaffIntegrationEventTypes.PersonAccountUnlinkedV1,
+            JsonSerializer.Serialize(integrationEvent),
+            integrationEvent.CorrelationId);
+
+        return SaveLinkChangeAsync(person, outboxMessage, cancellationToken);
+    }
+
+    public Task ReloadAsync(Person person, CancellationToken cancellationToken)
+    {
+        return _dbContext.Entry(person).ReloadAsync(cancellationToken);
+    }
+
+    // Vincular y desvincular solo escriben UserId y UpdatedAtUtc (PLAN-11, regla 13): la persona viene rastreada
+    // desde GetPersonByIdAsync, así que no se llama a Update() (que marcaría todas las columnas y podría revertir
+    // cambios concurrentes de otros datos). UserId es token de concurrencia.
+    private async Task SaveLinkChangeAsync(Person person, OutboxMessage outboxMessage, CancellationToken cancellationToken)
+    {
+        if (_dbContext.Entry(person).State == EntityState.Detached)
+        {
+            throw new InvalidOperationException("La persona debe obtenerse de este contexto antes de cambiar su vínculo.");
+        }
+
+        await _dbContext.OutboxMessages.AddAsync(outboxMessage, cancellationToken);
+
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _dbContext.Entry(outboxMessage).State = EntityState.Detached;
+            throw new PersonConcurrencyConflictException(person.Id);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation })
+        {
+            // Otra persona del tenant tomó la misma cuenta en paralelo: índice único (TenantId, UserId).
+            _dbContext.Entry(outboxMessage).State = EntityState.Detached;
+            var userId = person.UserId ?? Guid.Empty;
+            await ReloadAsync(person, cancellationToken);
+            throw new UserAlreadyLinkedException(userId);
+        }
     }
 
     public async Task AddPersonWithOutboxAsync(Person person, PersonCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
