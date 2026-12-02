@@ -41,7 +41,7 @@ public sealed class LinkAccountUseCaseTests
         var dataStore = new FakePersonDataStore
         {
             PersonById = person,
-            UserIdExistsResult = true
+            ExistingPersons = { person }
         };
 
         var useCase = new LinkAccountUseCase(dataStore);
@@ -81,11 +81,15 @@ public sealed class LinkAccountUseCaseTests
     public async Task ExecuteAsync_WhenUserHasAnotherPerson_ShouldThrowConflict()
     {
         var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
         var person = CreatePerson(tenantId);
+        var otherPerson = CreatePerson(tenantId);
+        otherPerson.LinkUser(userId);
+
         var dataStore = new FakePersonDataStore
         {
             PersonById = person,
-            UserIdExistsResult = true
+            ExistingPersons = { otherPerson }
         };
 
         var useCase = new LinkAccountUseCase(dataStore);
@@ -93,11 +97,39 @@ public sealed class LinkAccountUseCaseTests
         await Assert.ThrowsAsync<UserAlreadyLinkedException>(() => useCase.ExecuteAsync(
             tenantId,
             person.Id,
-            new LinkAccountRequest { UserId = Guid.NewGuid() },
+            new LinkAccountRequest { UserId = userId },
             CancellationToken.None));
 
         Assert.Null(person.UserId);
         Assert.Equal(0, dataStore.LinkUserCallCount);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WhenUserIsLinkedInAnotherTenant_ShouldLinkAccount()
+    {
+        var tenantId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        var person = CreatePerson(tenantId);
+        var personInOtherTenant = CreatePerson(Guid.NewGuid());
+        personInOtherTenant.LinkUser(userId);
+
+        var dataStore = new FakePersonDataStore
+        {
+            PersonById = person,
+            ExistingPersons = { personInOtherTenant }
+        };
+
+        var useCase = new LinkAccountUseCase(dataStore);
+
+        var response = await useCase.ExecuteAsync(
+            tenantId,
+            person.Id,
+            new LinkAccountRequest { UserId = userId },
+            CancellationToken.None);
+
+        Assert.True(response.Linked);
+        Assert.Equal(userId, person.UserId);
+        Assert.Equal(1, dataStore.LinkUserCallCount);
     }
 
     [Fact]

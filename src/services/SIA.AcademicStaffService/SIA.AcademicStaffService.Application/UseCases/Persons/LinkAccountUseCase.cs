@@ -48,7 +48,7 @@ public sealed class LinkAccountUseCase
             throw new PersonAlreadyLinkedException(person.Id);
         }
 
-        var userAlreadyLinked = await _dataStore.UserIdExistsAsync(request.UserId, cancellationToken);
+        var userAlreadyLinked = await _dataStore.UserIdExistsAsync(tenantId, request.UserId, cancellationToken);
 
         if (userAlreadyLinked)
         {
