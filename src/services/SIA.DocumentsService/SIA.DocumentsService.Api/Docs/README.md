@@ -8,9 +8,9 @@ Primer caso de uso: documentos oficiales de carga académica aprobada (PLAN-09, 
 
 ## Lo que no hace
 
-* No consulta bases de datos de otros servicios: recibe la información por eventos o contratos públicos.
+* No consulta bases de datos de otros servicios ni llama a sus APIs: recibe la información solo por eventos (ADR-04, sección 6).
 * No decide cuándo una carga queda aprobada ni la modifica (PLAN-09, RF-08).
-* El almacenamiento del archivo generado (formato y ubicación) se define en DOC-02.
+* No guarda el PDF: lo genera al descargar a partir de la foto de datos (ADR-04).
 
 ## Base operativa (DOC-01)
 
@@ -50,6 +50,29 @@ using (tenantScope.Begin(context.Message.TenantId))
     // consultas y escrituras del tenant del evento
 }
 ```
+
+## Copias locales de datos de referencia (DOC-02, SIA-181)
+
+Para armar la foto de datos sin llamar a otros servicios, DocumentsService guarda una copia mínima de los nombres y textos que usa el oficio (ADR-04, sección 6). DocumentsService **no es dueño** de estos datos; solo los lee al generar un documento.
+
+| Tabla | Eventos que la alimentan | Datos |
+|---|---|---|
+| `PersonReferences` | `PersonCreated` / `PersonUpdated` (AcademicStaff) | Nombre, apellidos y grado académico. No se copian correo, teléfono ni número de empleado |
+| `TeacherReferences` | `TeacherCreated` / `TeacherUpdated` (AcademicStaff) | Docente → persona |
+| `DivisionHeadReferences` | `DivisionHeadCreated` / `DivisionHeadUpdated` (AcademicStaff) | Jefe de División → programa y persona |
+| `AcademicPeriodReferences` | `AcademicPeriodCreated` / `AcademicPeriodUpdated` (Academic) | Clave, nombre, inicio, fin y fechas del oficio (instrumentación, parciales y actas) |
+| `EducationalProgramReferences` | `EducationalProgramCreated` / `EducationalProgramUpdated` (Academic) | Clave, nombre y nivel |
+| `SubjectReferences` | `SubjectCreated` / `SubjectUpdated` (Academic) | Clave, nombre, horas teóricas y prácticas y créditos |
+
+Reglas:
+
+* El identificador es el mismo del servicio de origen; cada copia pertenece al tenant del evento (filtro y guarda del ADR-03).
+* **Orden de llegada:** cada copia guarda `SourceOccurredAtUtc`. Un evento más antiguo que el último aplicado se ignora, así que un `Updated` que llega antes que su `Created` no se pierde.
+* **Duplicados:** los descarta el filtro de Inbox.
+* **Fallos:** si un evento trae datos inválidos, el consumidor falla, el Inbox lo registra como fallido y la copia no cambia.
+* Los eventos de activación, desactivación, borrado y restauración no se consumen todavía: `IsActive` refleja el último `Created`/`Updated`. El oficio no depende de ese estado.
+
+Pendiente: sincronización inicial de los datos creados antes de que DocumentsService escuchara estos eventos (ADR-04, sección 6.2).
 
 ## Configuración
 

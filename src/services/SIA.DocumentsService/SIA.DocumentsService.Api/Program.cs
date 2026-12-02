@@ -6,6 +6,9 @@ using SIA.BuildingBlocks.Infrastructure.Tenancy;
 using SIA.BuildingBlocks.Messaging.Inbox;
 using SIA.BuildingBlocks.WebApi.ExceptionHandling;
 using SIA.BuildingBlocks.WebApi.Tenancy;
+using SIA.DocumentsService.Application.Interfaces.DataStores;
+using SIA.DocumentsService.Application.UseCases.References;
+using SIA.DocumentsService.Infrastructure.MessageBus.Consumers.References;
 using SIA.DocumentsService.Infrastructure.Persistence.Contexts;
 using SIA.DocumentsService.Infrastructure.Persistence.DataStores;
 
@@ -59,11 +62,27 @@ builder.Services.AddDbContext<DocumentsDbContext>(options =>
 
 builder.Services.AddScoped<IInboxStore, InboxStore>();
 
+// Copias locales de datos de referencia (ADR-04, sección 6).
+builder.Services.AddScoped<IReferenceDataStore, ReferenceDataStore>();
+builder.Services.AddScoped<SyncPersonReferenceUseCase>();
+builder.Services.AddScoped<SyncTeacherReferenceUseCase>();
+builder.Services.AddScoped<SyncDivisionHeadReferenceUseCase>();
+builder.Services.AddScoped<SyncAcademicPeriodReferenceUseCase>();
+builder.Services.AddScoped<SyncEducationalProgramReferenceUseCase>();
+builder.Services.AddScoped<SyncSubjectReferenceUseCase>();
+
 builder.Services.AddMassTransit(configurator =>
 {
     configurator.SetKebabCaseEndpointNameFormatter();
 
-    // Los consumidores de eventos (DOC-02) se registran aquí y fijan el tenant con TenantScope.
+    // Cada consumidor fija el tenant del evento con TenantScope.
+    configurator.AddConsumer<PersonReferenceConsumer>();
+    configurator.AddConsumer<TeacherReferenceConsumer>();
+    configurator.AddConsumer<DivisionHeadReferenceConsumer>();
+    configurator.AddConsumer<AcademicPeriodReferenceConsumer>();
+    configurator.AddConsumer<EducationalProgramReferenceConsumer>();
+    configurator.AddConsumer<SubjectReferenceConsumer>();
+
     configurator.UsingRabbitMq((context, rabbitMq) =>
     {
         var host = builder.Configuration["RabbitMq:Host"]

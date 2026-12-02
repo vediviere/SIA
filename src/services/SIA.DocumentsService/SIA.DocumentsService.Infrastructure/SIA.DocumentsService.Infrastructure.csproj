@@ -6,6 +6,9 @@
     <ProjectReference Include="..\SIA.DocumentsService.Contracts\SIA.DocumentsService.Contracts.csproj" />
     <ProjectReference Include="..\..\..\building-blocks\SIA.BuildingBlocks.Infrastructure\SIA.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\building-blocks\SIA.BuildingBlocks.Messaging\SIA.BuildingBlocks.Messaging.csproj" />
+    <!-- Eventos públicos que alimentan las copias locales de referencia (ADR-04, sección 6). -->
+    <ProjectReference Include="..\..\SIA.AcademicService\SIA.AcademicService.Contracts\SIA.AcademicService.Contracts.csproj" />
+    <ProjectReference Include="..\..\SIA.AcademicStaffService\SIA.AcademicStaffService.Contracts\SIA.AcademicStaffService.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
