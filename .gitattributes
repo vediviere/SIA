@@ -1,0 +1,12 @@
+# El repositorio guarda los archivos de texto con LF; cada sistema hace checkout con su fin de línea (SIA-185).
+* text=auto
+
+# Binarios
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.dll binary
+*.exe binary
