@@ -51,10 +51,49 @@ Cada documento guarda la versión de la plantilla (diseño) con que se generó. 
 ## 5. Pendiente para DOC-02
 
 1. **Librería para generar el PDF** en .NET 10: revisar licencia (muchas librerías de reportes son de pago o tienen licencia con condiciones), soporte de plantillas e imágenes, y funcionamiento sin interfaz gráfica.
-2. **Origen de la foto de datos — decidido (2 de diciembre de 2026):** el evento `AcademicLoadApprovedIntegrationEvent` (SchedulingService) solo trae identificadores (`ProposalId`, `EducationalProgramId`, `AcademicPeriodId`, `DivisionHeadId`). **DocumentsService obtiene los datos una sola vez, al recibir el evento,** mediante las APIs públicas de Scheduling, AcademicStaff y AcademicService, y guarda la foto. El evento sigue siendo ligero y Scheduling no depende del formato del documento. Se descartó enriquecer el evento.
-
-   Bloqueos detectados para implementarlo:
-
-   * **Autenticación entre servicios:** las APIs solo aceptan el JWT de un usuario y un consumidor de eventos no tiene uno. Hace falta definir cómo se autentica un servicio que llama a otro en segundo plano.
-   * **Consulta en Scheduling:** existe `GET api/AcademicLoad/{id}`, pero falta obtener las cargas aprobadas de una propuesta (el evento trae `ProposalId`). Existen `GET api/academic-periods/{id}` (AcademicService) y `GET api/teachers/{id}` (AcademicStaff).
+2. **Origen de la foto de datos — decidido (2 de diciembre de 2026): solo eventos, sin llamadas HTTP.** Ver sección 6.
 3. **Endpoint de membretes** (subir y consultar vigencias) y el estado que usará el frontend para el recordatorio.
+
+## 6. Origen de la foto de datos
+
+### 6.1. Decisión
+
+DocumentsService arma la foto de datos **únicamente con eventos de integración**; no llama por HTTP a otros servicios. Es el mismo patrón que el PLAN-10 (RF-10 a RF-13) define para ReportingService.
+
+* **La carga oficializada** llega en un evento de SchedulingService con su **representación completa** (el que exige el PLAN-10, RF-13). DocumentsService y ReportingService consumen el mismo evento.
+* **Los datos de referencia** (nombres y textos) se mantienen en **copias locales mínimas** dentro de `SIA_DocumentsDb`, alimentadas por eventos que ya existen:
+
+| Dato del oficio (PLAN-09) | Evento de origen |
+|---|---|
+| Nombre completo y grado del docente | `PersonCreated/Updated` (AcademicStaff) + `TeacherCreated/Updated` (relación `TeacherId` → `PersonId`) |
+| Jefe de División que firma | `DivisionHeadCreated/Updated` (AcademicStaff) + `PersonCreated/Updated` |
+| Nombre, clave y fechas del periodo (instrumentación, parciales, actas) | `AcademicPeriodCreated/Updated` (AcademicService) |
+| Nombre de la carrera o programa | `EducationalProgramCreated/Updated` (AcademicService) |
+| Nombre, clave, horas teóricas y prácticas y créditos de la asignatura | `SubjectCreated/Updated` (AcademicService) |
+| Nombre de la institución y lugar | Se capturan en DocumentsService junto con el membrete (sección 2.2); TenancyService no publica eventos |
+
+Al recibir la carga oficializada, el consumidor combina el evento con las copias locales, guarda la foto (sección 2.1) y no vuelve a consultarlas: un cambio posterior en un nombre no altera los documentos emitidos.
+
+### 6.2. Consecuencias
+
+* **Positivas:** no hace falta autenticación entre servicios; la generación no depende de que otros servicios estén disponibles; se cumplen las reglas 2 y 4 sin contratos nuevos de consulta.
+* **Negativas:** DocumentsService replica datos de referencia (pocos KB por tenant) y debe consumir eventos de varios servicios con idempotencia (Inbox).
+* **Carga inicial:** las personas, periodos, programas y asignaturas creados antes de que DocumentsService escuchara sus eventos requieren una sincronización inicial única, igual que el PLAN-10 (RF-17) para ReportingService. Su mecanismo se define en DOC-02.
+* **Si falta un dato de referencia** al llegar la carga (evento aún no procesado), el consumidor reintenta y, si persiste, el documento queda sin generar y se registra el error con su `CorrelationId`; nunca se emite un oficio con datos incompletos.
+
+### 6.3. Dependencia con SchedulingService
+
+Hoy `AcademicLoadApprovedIntegrationEvent` solo trae identificadores (`ProposalId`, `EducationalProgramId`, `AcademicPeriodId`, `DivisionHeadId`). Para DOC-02 se necesita el evento de carga oficializada completa del PLAN-10 (RF-13), que también requiere REPORT-02. Su diseño corresponde al responsable de SchedulingService y debe acordarse una sola vez para ReportingService y DocumentsService. Campos que necesita DocumentsService, por cada carga individual:
+
+* `TenantId`, `CorrelationId`, `EventId`, `OccurredAtUtc`, `Version` del contrato.
+* `AcademicLoadId`, `ProposalId`, versión de la carga (para RF-15 y las versiones del documento), `TeacherId`, `EducationalProgramId`, `AcademicPeriodId`, `DivisionHeadId`.
+* Asignaturas: `SubjectId`, nombre del grupo, horas teóricas y prácticas y créditos **asignados en la carga**.
+* Actividades de apoyo: identificador, nombre, horas por semana y observaciones.
+
+### 6.4. Alternativas descartadas
+
+| Alternativa | Motivo |
+|---|---|
+| Consultar por HTTP las APIs de Scheduling, AcademicStaff y AcademicService al recibir el evento | Requiere autenticación entre servicios, que no existe; la generación dependería de la disponibilidad de tres servicios |
+| Leer los datos de ReportingService | Su modelo es para indicadores y solo guarda identificadores (PLAN-10, RF-11); encadenaría dos consumidores y también requeriría autenticación entre servicios |
+| Que el evento de Scheduling traiga también los nombres de docentes, periodo y programa | Scheduling tendría que publicar datos que no le pertenecen |
