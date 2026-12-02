@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using SIA.AcademicStaffService.Application.Common.Exceptions;
 using SIA.AcademicStaffService.Application.Interfaces.DataStores;
 using SIA.AcademicStaffService.Contracts.IntegrationEvents;
 using SIA.AcademicStaffService.Contracts.IntegrationEvents.Persons;
@@ -35,17 +36,17 @@ public sealed class PersonDataStore : IPersonDataStore
             cancellationToken);
     }
 
-    public Task<bool> UserIdExistsAsync(Guid userId, CancellationToken cancellationToken)
+    public Task<bool> UserIdExistsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken)
     {
         return _dbContext.Persons
-                .AsNoTracking()
-                .AnyAsync(person => person.UserId == userId, cancellationToken);
+            .AsNoTracking()
+            .AnyAsync(person => person.TenantId == tenantId && person.UserId == userId, cancellationToken);
     }
 
     public async Task LinkUserAsync(Person person, CancellationToken cancellationToken)
     {
         _dbContext.Persons.Update(person);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await SavePersonChangesAsync(person, cancellationToken);
     }
 
     public async Task AddPersonWithOutboxAsync(Person person, PersonCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
@@ -65,7 +66,7 @@ public sealed class PersonDataStore : IPersonDataStore
 
         _dbContext.Persons.Update(person);
         await _dbContext.OutboxMessages.AddAsync(outboxMessage, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await SavePersonChangesAsync(person, cancellationToken);
     }
 
     public async Task ActivatePersonWithOutboxAsync(Person person, PersonActivatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
@@ -75,7 +76,7 @@ public sealed class PersonDataStore : IPersonDataStore
 
         _dbContext.Persons.Update(person);
         await _dbContext.OutboxMessages.AddAsync(outboxMessage, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await SavePersonChangesAsync(person, cancellationToken);
     }
 
     public async Task DeactivatePersonWithOutboxAsync(Person person, PersonDeactivatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
@@ -85,6 +86,18 @@ public sealed class PersonDataStore : IPersonDataStore
 
         _dbContext.Persons.Update(person);
         await _dbContext.OutboxMessages.AddAsync(outboxMessage, cancellationToken);
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await SavePersonChangesAsync(person, cancellationToken);
+    }
+
+    private async Task SavePersonChangesAsync(Person person, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new PersonConcurrencyConflictException(person.Id);
+        }
     }
 }

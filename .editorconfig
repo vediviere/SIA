@@ -1,0 +1,31 @@
+# Convenciones de edición de SIA (SIA-185).
+# Aplican a archivos nuevos y a las líneas que se editen; no se reformatea en masa el código existente.
+# El fin de línea lo controla .gitattributes: el repositorio guarda LF y cada sistema hace checkout con su formato.
+
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.cs]
+# Visual Studio crea los .cs con BOM y es lo que usa la mayoría del repositorio.
+charset = utf-8-bom
+indent_size = 4
+
+# Namespaces file-scoped en archivos nuevos (CLAUDE.md, deuda conocida).
+csharp_style_namespace_declarations = file_scoped:suggestion
+dotnet_diagnostic.IDE0161.severity = suggestion
+
+# Usings fuera del namespace y System primero.
+csharp_using_directive_placement = outside_namespace:suggestion
+dotnet_sort_system_directives_first = true
+
+[*.{csproj,props,targets,slnx,xml,config,json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false

@@ -9,7 +9,7 @@ public sealed class FakePersonDataStore : IPersonDataStore
     public Person? PersonById { get; set; }
     public bool EmployeeNumberExistsResult { get; set; }
 
-    public bool UserIdExistsResult { get; set; }
+    public List<Person> ExistingPersons { get; } = [];
 
     public Person? AddedPerson { get; private set; }
     public PersonCreatedIntegrationEvent? AddedEvent { get; private set; }
@@ -32,8 +32,8 @@ public sealed class FakePersonDataStore : IPersonDataStore
     public Task<Person?> GetPersonByIdAsync(Guid tenantId, Guid personId, CancellationToken cancellationToken)
         => Task.FromResult(PersonById);
 
-    public Task<bool> UserIdExistsAsync(Guid userId, CancellationToken cancellationToken)
-        => Task.FromResult(UserIdExistsResult);
+    public Task<bool> UserIdExistsAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken)
+        => Task.FromResult(ExistingPersons.Exists(person => person.TenantId == tenantId && person.UserId == userId));
 
     public Task LinkUserAsync(Person person, CancellationToken cancellationToken)
     {

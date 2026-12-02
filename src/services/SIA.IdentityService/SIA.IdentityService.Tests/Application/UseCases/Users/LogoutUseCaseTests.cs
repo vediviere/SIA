@@ -62,5 +62,7 @@ public sealed class LogoutUseCaseTests
       Revoked = true;
       return Task.CompletedTask;
     }
+
+    public Task<int> RevokeFamilyAfterReuseAsync(RefreshToken reusedToken, Guid tenantId, Guid correlationId, CancellationToken cancellationToken) => Task.FromResult(0);
   }
 }

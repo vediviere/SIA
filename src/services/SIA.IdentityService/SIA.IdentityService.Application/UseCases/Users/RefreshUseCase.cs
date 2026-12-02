@@ -27,7 +27,7 @@ public sealed class RefreshUseCase
     _permissionDataStore = permissionDataStore;
   }
 
-  public async Task<LoginResponse> ExecuteAsync(RefreshRequest request, CancellationToken cancellationToken)
+  public async Task<LoginResponse> ExecuteAsync(RefreshRequest request, Guid correlationId, CancellationToken cancellationToken)
   {
     if (string.IsNullOrWhiteSpace(request.RefreshToken))
     {
@@ -37,7 +37,26 @@ public sealed class RefreshUseCase
     var tokenHash = _refreshTokenService.Hash(request.RefreshToken);
     var currentToken = await _refreshTokenDataStore.GetByHashAsync(tokenHash, cancellationToken);
 
-    if (currentToken is null || !currentToken.IsActive(DateTime.UtcNow))
+    if (currentToken is null)
+    {
+      throw new RefreshTokenException();
+    }
+
+    if (currentToken.WasRotated)
+    {
+      // Reutilización de un token ya rotado: posible robo. Se revoca toda la sesión (familia)
+      // y se responde igual que con cualquier token inválido para no dar pistas.
+      var owner = await _userDataStore.GetUserByIdAsync(currentToken.UserId, cancellationToken);
+
+      if (owner is not null)
+      {
+        await _refreshTokenDataStore.RevokeFamilyAfterReuseAsync(currentToken, owner.TenantId, correlationId, cancellationToken);
+      }
+
+      throw new RefreshTokenException();
+    }
+
+    if (!currentToken.IsActive(DateTime.UtcNow))
     {
       throw new RefreshTokenException();
     }
@@ -57,9 +76,7 @@ public sealed class RefreshUseCase
 
     var accessToken = _tokenGenerator.Generate(user, roleCodes, permissionCodes);
     var newRefreshResult = _refreshTokenService.Generate();
-    var newRefreshToken = new RefreshToken(user.Id, newRefreshResult.TokenHash, newRefreshResult.ExpiresAtUtc);
-
-    currentToken.Revoke();
+    var newRefreshToken = currentToken.Rotate(newRefreshResult.TokenHash, newRefreshResult.ExpiresAtUtc);
 
     await _refreshTokenDataStore.RotateAsync(currentToken, newRefreshToken, cancellationToken);
 
