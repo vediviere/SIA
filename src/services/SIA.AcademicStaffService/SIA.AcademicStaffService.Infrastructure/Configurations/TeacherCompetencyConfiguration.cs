@@ -47,8 +47,10 @@ public sealed class TeacherCompetencyConfiguration : IEntityTypeConfiguration<Te
         builder.HasIndex(tc => new { tc.TenantId, tc.TeacherId, tc.CompetencyId })
             .IsUnique();
 
+        // La navegación Teacher.TeacherCompetencies debe declararse aquí; con WithMany() vacío EF crea
+        // una segunda relación con la FK sombra TeacherId1, que no existe en la base.
         builder.HasOne<Teacher>()
-            .WithMany()
+            .WithMany(teacher => teacher.TeacherCompetencies)
             .HasForeignKey(tc => tc.TeacherId)
             .OnDelete(DeleteBehavior.Cascade);
     }
