@@ -86,6 +86,25 @@ public sealed class PersonAccountLinkAuthorizationTests : IClassFixture<WebAppli
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(null, HttpStatusCode.Forbidden)]
+    [InlineData("clave-incorrecta", HttpStatusCode.Forbidden)]
+    [InlineData(CurrentKey, HttpStatusCode.NotFound)]
+    public async Task Unlink_ShouldRequireServiceKey(string? serviceKey, HttpStatusCode expected)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/internal/persons/{Guid.NewGuid()}/account-link/{Guid.NewGuid()}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", CreateToken(withPermission: true));
+
+        if (serviceKey is not null)
+        {
+            request.Headers.Add(IdentityServiceKeyHandler.HeaderName, serviceKey);
+        }
+
+        var response = await CreateClient(CurrentKey, PreviousKey).SendAsync(request);
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
     private HttpClient CreateClient(params string[] serviceKeys)
     {
         return _factory.WithWebHostBuilder(builder =>

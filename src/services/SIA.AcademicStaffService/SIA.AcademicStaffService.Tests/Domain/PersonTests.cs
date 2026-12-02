@@ -141,6 +141,63 @@ public sealed class PersonTests
     }
 
     [Fact]
+    public void UnlinkUser_WithLinkedUser_ShouldRemoveLink()
+    {
+        var person = CreateValidPerson();
+        var userId = Guid.NewGuid();
+        person.LinkUser(userId);
+
+        var changed = person.UnlinkUser(userId);
+
+        Assert.True(changed);
+        Assert.Null(person.UserId);
+        Assert.NotNull(person.UpdatedAtUtc);
+    }
+
+    [Fact]
+    public void UnlinkUser_WithoutLink_ShouldReturnFalse()
+    {
+        var person = CreateValidPerson();
+
+        Assert.False(person.UnlinkUser(Guid.NewGuid()));
+        Assert.Null(person.UpdatedAtUtc);
+    }
+
+    [Fact]
+    public void UnlinkUser_WithAnotherUser_ShouldThrowAndKeepLink()
+    {
+        var person = CreateValidPerson();
+        var userId = Guid.NewGuid();
+        person.LinkUser(userId);
+
+        Assert.Throws<InvalidOperationException>(() => person.UnlinkUser(Guid.NewGuid()));
+        Assert.Equal(userId, person.UserId);
+    }
+
+    [Fact]
+    public void UnlinkUser_WithEmptyUserId_ShouldThrowArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() => CreateValidPerson().UnlinkUser(Guid.Empty));
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("otra@example.com", false)]
+    public void EmailMatches_WithMissingOrDifferentEmail_ShouldReturnFalse(string? email, bool expected)
+    {
+        Assert.Equal(expected, CreateValidPerson().EmailMatches(email));
+    }
+
+    [Fact]
+    public void EmailMatches_ShouldIgnoreCaseAndSurroundingSpaces()
+    {
+        var person = CreateValidPerson();
+
+        Assert.True(person.EmailMatches($"  {person.Email.ToUpperInvariant()}  "));
+    }
+
+    [Fact]
     public void Update_WithValidData_ShouldUpdateFields()
     {
         var person = CreateValidPerson();

@@ -162,6 +162,8 @@ builder.Services.AddSingleton(new OutboxEventRegistry()
     .Register<PersonUpdatedIntegrationEvent>(AcademicStaffIntegrationEventTypes.PersonUpdatedV1)
     .Register<PersonActivatedIntegrationEvent>(AcademicStaffIntegrationEventTypes.PersonActivatedV1)
     .Register<PersonDeactivatedIntegrationEvent>(AcademicStaffIntegrationEventTypes.PersonDeactivatedV1)
+    .Register<PersonAccountLinkedIntegrationEvent>(AcademicStaffIntegrationEventTypes.PersonAccountLinkedV1)
+    .Register<PersonAccountUnlinkedIntegrationEvent>(AcademicStaffIntegrationEventTypes.PersonAccountUnlinkedV1)
     .Register<TeacherCompetencyCreatedIntegrationEvent>("AcademicStaff.TeacherCompetency.Created.v1")
     .Register<TeacherCompetencyUpdatedIntegrationEvent>("AcademicStaff.TeacherCompetency.Updated.v1")
     .Register<TeacherCompetencyActivatedIntegrationEvent>("AcademicStaff.TeacherCompetency.Activated.v1")
@@ -193,6 +195,7 @@ builder.Services.AddScoped<UpdatePersonUseCase>();
 builder.Services.AddScoped<ActivatePersonUseCase>();
 builder.Services.AddScoped<DeactivatePersonUseCase>();
 builder.Services.AddScoped<LinkAccountUseCase>();
+builder.Services.AddScoped<UnlinkAccountUseCase>();
 
 builder.Services.AddScoped<ICoordinatorDataStore, CoordinatorDataStore>();
 builder.Services.AddScoped<ICoordinatorQueries, CoordinatorQueries>();

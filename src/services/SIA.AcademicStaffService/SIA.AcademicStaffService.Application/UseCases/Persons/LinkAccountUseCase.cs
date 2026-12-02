@@ -1,10 +1,16 @@
 using SIA.AcademicStaffService.Application.Common.Exceptions;
 using SIA.AcademicStaffService.Application.Interfaces.DataStores;
+using SIA.AcademicStaffService.Contracts.IntegrationEvents.Persons;
 using SIA.AcademicStaffService.Contracts.Requests.Persons;
 using SIA.AcademicStaffService.Contracts.Responses.Persons;
+using SIA.AcademicStaffService.Domain.Entities;
 
 namespace SIA.AcademicStaffService.Application.UseCases.Persons;
 
+/// <summary>
+/// Vincula una cuenta institucional con una persona del tenant (PLAN-11, reglas 6 a 13). La cuenta, su estado y
+/// sus roles ya los validó IdentityService.
+/// </summary>
 public sealed class LinkAccountUseCase
 {
     private readonly IPersonDataStore _dataStore;
@@ -14,7 +20,82 @@ public sealed class LinkAccountUseCase
         _dataStore = dataStore;
     }
 
-    public async Task<LinkAccountResponse> ExecuteAsync(Guid tenantId, Guid personId, LinkAccountRequest request, CancellationToken cancellationToken)
+    public async Task<LinkAccountResponse> ExecuteAsync(
+        Guid tenantId,
+        Guid personId,
+        LinkAccountRequest request,
+        Guid actorUserId,
+        Guid correlationId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ValidateIds(tenantId, personId, request.UserId, actorUserId, correlationId);
+
+        var person = await _dataStore.GetPersonByIdAsync(tenantId, personId, cancellationToken)
+            ?? throw new PersonNotFoundException(personId);
+
+        // Reglas 7 y 8: se validan aunque el vínculo ya exista.
+        if (!person.Status)
+        {
+            throw new PersonInactiveException(person.Id);
+        }
+
+        if (!person.EmailMatches(request.Email))
+        {
+            throw new AccountEmailMismatchException(person.Id);
+        }
+
+        // Regla 11: repetir un vínculo válido no modifica datos ni publica eventos.
+        if (person.UserId == request.UserId)
+        {
+            return CreateResponse(person, linked: false);
+        }
+
+        if (person.UserId.HasValue)
+        {
+            throw new PersonAlreadyLinkedException(person.Id);
+        }
+
+        if (await _dataStore.UserIdExistsAsync(tenantId, request.UserId, cancellationToken))
+        {
+            throw new UserAlreadyLinkedException(request.UserId);
+        }
+
+        person.LinkUser(request.UserId);
+
+        var integrationEvent = new PersonAccountLinkedIntegrationEvent
+        {
+            EventId = Guid.NewGuid(),
+            CorrelationId = correlationId,
+            OccurredAtUtc = DateTime.UtcNow,
+            TenantId = person.TenantId,
+            PersonId = person.Id,
+            UserId = request.UserId,
+            LinkedByUserId = actorUserId
+        };
+
+        try
+        {
+            await _dataStore.LinkUserWithOutboxAsync(person, integrationEvent, cancellationToken);
+        }
+        catch (PersonConcurrencyConflictException)
+        {
+            // Regla 12: otra solicitud cambió la persona primero. Si dejó el mismo vínculo, el resultado es el
+            // pedido y se responde 200 sin evento; si dejó otro, es un conflicto.
+            await _dataStore.ReloadAsync(person, cancellationToken);
+
+            if (person.UserId == request.UserId)
+            {
+                return CreateResponse(person, linked: false);
+            }
+
+            throw;
+        }
+
+        return CreateResponse(person, linked: true);
+    }
+
+    private static void ValidateIds(Guid tenantId, Guid personId, Guid userId, Guid actorUserId, Guid correlationId)
     {
         if (tenantId == Guid.Empty)
         {
@@ -26,43 +107,23 @@ public sealed class LinkAccountUseCase
             throw new ArgumentException("La persona es obligatoria.", nameof(personId));
         }
 
-        if (request.UserId == Guid.Empty)
+        if (userId == Guid.Empty)
         {
-            throw new ArgumentException("El usuario es obligatorio.", nameof(request.UserId));
+            throw new ArgumentException("El usuario es obligatorio.", nameof(userId));
         }
 
-        var person = await _dataStore.GetPersonByIdAsync(tenantId, personId, cancellationToken);
-
-        if (person is null)
+        if (actorUserId == Guid.Empty)
         {
-            throw new PersonNotFoundException(personId);
+            throw new ArgumentException("El usuario que realiza el vínculo es obligatorio.", nameof(actorUserId));
         }
 
-        if (person.UserId == request.UserId)
+        if (correlationId == Guid.Empty)
         {
-            return CreateResponse(person, linked: false);
+            throw new ArgumentException("El identificador de correlación es obligatorio.", nameof(correlationId));
         }
-
-        if (person.UserId.HasValue)
-        {
-            throw new PersonAlreadyLinkedException(person.Id);
-        }
-
-        var userAlreadyLinked = await _dataStore.UserIdExistsAsync(tenantId, request.UserId, cancellationToken);
-
-        if (userAlreadyLinked)
-        {
-            throw new UserAlreadyLinkedException(request.UserId);
-        }
-
-        var linked = person.LinkUser(request.UserId);
-
-        await _dataStore.LinkUserAsync(person, cancellationToken);
-
-        return CreateResponse(person, linked);
     }
 
-    private static LinkAccountResponse CreateResponse(Domain.Entities.Person person, bool linked)
+    private static LinkAccountResponse CreateResponse(Person person, bool linked)
     {
         return new LinkAccountResponse
         {
