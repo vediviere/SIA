@@ -51,5 +51,10 @@ Cada documento guarda la versión de la plantilla (diseño) con que se generó. 
 ## 5. Pendiente para DOC-02
 
 1. **Librería para generar el PDF** en .NET 10: revisar licencia (muchas librerías de reportes son de pago o tienen licencia con condiciones), soporte de plantillas e imágenes, y funcionamiento sin interfaz gráfica.
-2. **Origen de la foto de datos:** el evento `AcademicLoadApprovedIntegrationEvent` (SchedulingService) solo trae identificadores (`ProposalId`, `EducationalProgramId`, `AcademicPeriodId`, `DivisionHeadId`). Hay que decidir si el evento se enriquece con los datos del documento o si DocumentsService los obtiene una sola vez, al recibir el evento, mediante los contratos públicos de Scheduling, AcademicStaff y Academic. Cualquiera de las dos opciones cruza servicios y requiere revisión de arquitectura.
+2. **Origen de la foto de datos — decidido (2 de diciembre de 2026):** el evento `AcademicLoadApprovedIntegrationEvent` (SchedulingService) solo trae identificadores (`ProposalId`, `EducationalProgramId`, `AcademicPeriodId`, `DivisionHeadId`). **DocumentsService obtiene los datos una sola vez, al recibir el evento,** mediante las APIs públicas de Scheduling, AcademicStaff y AcademicService, y guarda la foto. El evento sigue siendo ligero y Scheduling no depende del formato del documento. Se descartó enriquecer el evento.
+
+   Bloqueos detectados para implementarlo:
+
+   * **Autenticación entre servicios:** las APIs solo aceptan el JWT de un usuario y un consumidor de eventos no tiene uno. Hace falta definir cómo se autentica un servicio que llama a otro en segundo plano.
+   * **Consulta en Scheduling:** existe `GET api/AcademicLoad/{id}`, pero falta obtener las cargas aprobadas de una propuesta (el evento trae `ProposalId`). Existen `GET api/academic-periods/{id}` (AcademicService) y `GET api/teachers/{id}` (AcademicStaff).
 3. **Endpoint de membretes** (subir y consultar vigencias) y el estado que usará el frontend para el recordatorio.
