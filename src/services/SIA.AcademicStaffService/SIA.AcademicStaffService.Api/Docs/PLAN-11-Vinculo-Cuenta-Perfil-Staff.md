@@ -4,7 +4,7 @@
 * Servicio propietario: `AcademicStaffService`
 * Servicio que orquesta: `IdentityService`
 * Decisión de arquitectura: `docs/architecture/ADR-02-staff-account-link.md` (Propuesto)
-* Estado: diseño acordado; AcademicStaffService completo (pasos 0 a 4); IdentityService con pasos 5 y 6 en el PR de la parte B; falta el paso 7
+* Estado: implementado (pasos 0 a 7). La liberación sigue condicionada a SIA-183 (sección 13)
 
 ## 1. Objetivo
 
@@ -392,7 +392,7 @@ Ninguna. Las planteadas se resolvieron así:
 | 4 | `staff-profiles/me`: solo activos y errores `ProblemDetails` (**hecho**, parte A) | AcademicStaff | S | Sí | 1 |
 | 5 | Cliente HTTP, timeout, registro en DI, errores `502`/`503` y warning `NU1510` (**hecho**, parte B) | Identity | M | No | Contratos de 3 |
 | 6 | Endpoints y casos de uso de vinculación y desvinculación (**hecho**, parte B) | Identity | M | No | 5 |
-| 7 | Pruebas de integración y autorización de extremo a extremo | Ambos | M | No | 3, 4, 6 |
+| 7 | Pruebas de integración y autorización de extremo a extremo (**hecho**: `tests/integration/SIA.StaffAccountLink.IntegrationTests`) | Ambos | M | No | 3, 4, 6 |
 
 Tamaños: S hasta un día; M de dos a tres días. Cada paso incluye sus pruebas unitarias.
 
