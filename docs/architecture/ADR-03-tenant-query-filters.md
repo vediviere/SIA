@@ -1,8 +1,8 @@
 # ADR-03 - Filtro global de tenant en persistencia y evaluación de Row-Level Security
 
-* Estado: Propuesto
+* Estado: Aceptado (piloto en AcademicStaffService)
 * Fecha: 1 de diciembre de 2026
-* Versión: 1.0
+* Versión: 1.1
 * Ámbito: `SIA.BuildingBlocks` y servicios con datos por tenant
 * Ticket: SIA-135 (SEC-07)
 
@@ -103,7 +103,32 @@ Una prueba de arquitectura revisará que `IgnoreQueryFilters` solo aparezca en l
 
 ## 3. Piloto
 
-Implementar primero en un servicio y medir antes de extenderlo. El servicio piloto se decide al aprobar este ADR (ver sección 7).
+Implementar primero en un servicio y medir antes de extenderlo. **Servicio piloto: AcademicStaffService** (decidido al aprobar este ADR).
+
+### 3.1. Implementación
+
+| Pieza | Ubicación |
+|---|---|
+| `ITenantOwned` | `SIA.BuildingBlocks.Domain/Tenancy` |
+| `ICurrentTenant`, `TenantScope` | `SIA.BuildingBlocks.Application/Tenancy` (sin dependencia de EF, para usarlo también en consumidores) |
+| `ITenantFilteredDbContext`, `ApplyTenantQueryFilters`, `TenantWriteGuardInterceptor` | `SIA.BuildingBlocks.Infrastructure/Tenancy` |
+| `HttpCurrentTenant`, `AddSiaCurrentTenant()` | `SIA.BuildingBlocks.WebApi/Tenancy` |
+| Regla de arquitectura de `IgnoreQueryFilters` | `tests/architecture/SIA.ArchitectureTests/TenantFilterRulesTests.cs` |
+
+Para adoptarlo en otro servicio:
+
+1. Las entidades con `TenantId` implementan `ITenantOwned` (el proyecto `Domain` referencia `SIA.BuildingBlocks.Domain`).
+2. El `DbContext` implementa `ITenantFilteredDbContext`, recibe `ICurrentTenant` en el constructor y llama a `modelBuilder.ApplyTenantQueryFilters(this)` al final de `OnModelCreating`.
+3. En `Program.cs`: `builder.Services.AddSiaCurrentTenant()` y `options.AddInterceptors(new TenantWriteGuardInterceptor())` en `AddDbContext`.
+4. Los consumidores envuelven su trabajo en `tenantScope.Begin(message.TenantId)`.
+5. Cada `IgnoreQueryFilters([TenantQueryFilterExtensions.FilterName])` va en `Infrastructure` con un comentario `// ... ADR-03 ...` que explique el caso.
+
+### 3.2. Resultado del piloto
+
+* Las 5 entidades (`Person`, `Teacher`, `Coordinator`, `DivisionHead`, `TeacherCompetency`) quedan filtradas.
+* Excepción documentada: `PersonDataStore.EmployeeNumberExistsAsync` ignora el filtro porque el índice único de `EmployeeNumber` es global; validarlo solo en el tenant actual cambiaría un `409` por un error del índice. Si el número de empleado debe ser único por tenant, se cambia el índice y se retira la excepción (decisión funcional pendiente).
+* Contra SQL Server, EF agrega `[TenantId] = @ef_filter__CurrentTenantId` como parámetro en cada consulta; la misma persona responde `200` con un token de su tenant y `404` con el de otro tenant.
+* AcademicStaffService no tiene consumidores, así que `TenantScope` se valida con pruebas unitarias; el primer uso real será al adoptarlo en un servicio con consumidores (Workflow o Scheduling).
 
 Criterios de aceptación del piloto:
 
@@ -150,10 +175,10 @@ Reevaluar RLS cuando ocurra alguno de estos casos:
 * **Repositorio base que agrega el `Where`:** contradice el patrón `DataStore`/`Queries` del repositorio y no protege las consultas LINQ escritas fuera de él.
 * **RLS desde ahora:** ver la sección 4.
 
-## 7. Decisiones pendientes
+## 7. Decisiones
 
-1. Aprobar el patrón (secciones 2.1 a 2.5), que agrega contratos nuevos a BuildingBlocks.
-2. Elegir el servicio piloto:
+1. Patrón (secciones 2.1 a 2.5): **aprobado** por el líder técnico el 1 de diciembre de 2026.
+2. Servicio piloto: **AcademicStaffService**. Opciones que se evaluaron:
    * **IdentityService:** es del líder técnico, pero tiene una sola entidad y el caso cross-tenant del login; es poco representativo.
    * **AcademicStaffService:** 5 entidades, `ITenantContext` y consultas típicas; es representativo, pero el módulo lo trabaja Javi.
    * **SchedulingService:** el más grande (12 entidades y 2 consumidores), pero lo trabaja Víctor y hoy tiene 27 pruebas fallando (SIA-189).
