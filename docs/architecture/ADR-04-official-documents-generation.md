@@ -50,7 +50,7 @@ Cada documento guarda la versión de la plantilla (diseño) con que se generó. 
 
 ## 5. Pendiente para DOC-02
 
-1. **Librería para generar el PDF** en .NET 10: revisar licencia (muchas librerías de reportes son de pago o tienen licencia con condiciones), soporte de plantillas e imágenes, y funcionamiento sin interfaz gráfica.
+1. **Librería para generar el PDF — decidido (2 de diciembre de 2026): PDFsharp-MigraDoc 6.2.4 (MIT).** Ver sección 7.
 2. **Origen de la foto de datos — decidido (2 de diciembre de 2026): solo eventos, sin llamadas HTTP.** Ver sección 6.
 3. **Endpoint de membretes** (subir y consultar vigencias) y el estado que usará el frontend para el recordatorio.
 
@@ -97,3 +97,33 @@ Hoy `AcademicLoadApprovedIntegrationEvent` solo trae identificadores (`ProposalI
 | Consultar por HTTP las APIs de Scheduling, AcademicStaff y AcademicService al recibir el evento | Requiere autenticación entre servicios, que no existe; la generación dependería de la disponibilidad de tres servicios |
 | Leer los datos de ReportingService | Su modelo es para indicadores y solo guarda identificadores (PLAN-10, RF-11); encadenaría dos consumidores y también requeriría autenticación entre servicios |
 | Que el evento de Scheduling traiga también los nombres de docentes, periodo y programa | Scheduling tendría que publicar datos que no le pertenecen |
+
+## 7. Librería de generación del PDF
+
+### 7.1. Decisión
+
+Se usa **PDFsharp-MigraDoc 6.2.4**, publicada con licencia **MIT** (metadatos del paquete en NuGet). MigraDoc arma el documento con un modelo de objetos (secciones, estilos, tablas, imágenes, encabezado y pie) y lo convierte a PDF en Windows y Linux sin interfaz gráfica.
+
+* **Versión fijada en 6.2.4.** A partir de la 6.5.0 la librería pasó a **AGPL-3.0 o licencia comercial** y verifica la licencia en tiempo de ejecución (`PdfSharpLicenseException`). No se actualiza a 6.5.0 o posterior sin una decisión explícita.
+* **Dependencia vulnerable:** el paquete arrastra `System.Security.Cryptography.Pkcs` 8.0.1 (NU1902/NU1903); se fija una versión parchada en el proyecto que la use.
+* **Fuentes:** el archivo de la fuente se incluye con la plantilla y se registra con un `IFontResolver` propio. Los contenedores Linux no traen fuentes, y así un documento regenerado conserva su aspecto (sección 2.3).
+* **Aislamiento:** la librería solo se usa en `SIA.DocumentsService.Infrastructure`, detrás de una interfaz de Application. Cambiarla no afecta dominio ni casos de uso.
+* **Uso:** cada descarga arma su propio documento; MigraDoc no permite renderizar dos veces el mismo objeto.
+* **Diseño:** colores, fuentes, márgenes, tablas e imágenes los define la plantilla; se tomará como base el formato institucional de referencia del PLAN-09.
+
+Prueba de concepto (.NET 10): oficio individual con encabezado, tablas, totales y firma; 2 páginas, unos 25 KB y 229 ms en frío.
+
+### 7.2. Consecuencias
+
+* **Positivas:** sin costo ni condiciones de licencia; sin navegador ni servicios externos; archivo pequeño.
+* **Negativas:** la línea 6.2.x ya no recibe actualizaciones. El riesgo es bajo porque DocumentsService solo genera PDF con datos propios y no lee PDF de terceros. Si se necesita una versión nueva, la licencia comercial (€750, perpetua, incluye SaaS) mantiene la misma API.
+* El diseño se escribe en C# con estilos, no con HTML/CSS.
+
+### 7.3. Alternativas descartadas
+
+| Alternativa | Motivo |
+|---|---|
+| PDFsharp-MigraDoc 6.5.0 o posterior | AGPL-3.0 (obligaría a publicar SIA como AGPL) o licencia comercial |
+| QuestPDF | Licencia Community v3.0 (julio de 2026): límite de USD 1M y exclusión del sector público salvo instituciones académicas; no define el caso de un proveedor con plataforma multi-tenant, requeriría confirmación escrita |
+| iText Core | AGPL-3.0 o licencia comercial con precio a cotizar |
+| HTML a PDF con Chromium (PuppeteerSharp) | Requiere un navegador de cientos de MB en el contenedor |
