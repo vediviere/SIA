@@ -12,6 +12,7 @@ public sealed class DocumentsDbContextTests
     private static readonly Guid TenantA = Guid.NewGuid();
     private static readonly Guid TenantB = Guid.NewGuid();
     private static readonly DateTime Now = new(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DocumentContent Content = new("{\"schemaVersion\":1}", 1, Guid.NewGuid());
 
     [Fact]
     public async Task Documents_ShouldBeFilteredByCurrentTenant()
@@ -55,7 +56,7 @@ public sealed class DocumentsDbContextTests
         await using (var dbContext = CreateContext(database, TenantA))
         {
             dbContext.Documents.Add(first);
-            dbContext.Documents.Add(first.CreateNextVersion(Guid.NewGuid(), Now.AddDays(1)));
+            dbContext.Documents.Add(first.CreateNextVersion(Content, Guid.NewGuid(), Now.AddDays(1)));
             await dbContext.SaveChangesAsync();
         }
 
@@ -105,6 +106,6 @@ public sealed class DocumentsDbContextTests
 
     private static Document CreateDocument(Guid tenantId)
     {
-        return Document.CreateFirstVersion(tenantId, DocumentType.AcademicLoadIndividual, "AcademicLoad", Guid.NewGuid(), Guid.NewGuid(), Now);
+        return Document.CreateFirstVersion(tenantId, DocumentType.AcademicLoadIndividual, "AcademicLoad", Guid.NewGuid(), Content, Guid.NewGuid(), Now);
     }
 }

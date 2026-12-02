@@ -6,6 +6,9 @@
     <ProjectReference Include="..\SIA.DocumentsService.Contracts\SIA.DocumentsService.Contracts.csproj" />
     <ProjectReference Include="..\..\..\building-blocks\SIA.BuildingBlocks.Infrastructure\SIA.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\building-blocks\SIA.BuildingBlocks.Messaging\SIA.BuildingBlocks.Messaging.csproj" />
+    <!-- Eventos públicos que alimentan las copias locales de referencia (ADR-04, sección 6). -->
+    <ProjectReference Include="..\..\SIA.AcademicService\SIA.AcademicService.Contracts\SIA.AcademicService.Contracts.csproj" />
+    <ProjectReference Include="..\..\SIA.AcademicStaffService\SIA.AcademicStaffService.Contracts\SIA.AcademicStaffService.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -15,6 +18,16 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
+    <!-- Fijada en 6.2.4, última versión MIT; 6.5.0+ es AGPL o comercial (ADR-04, sección 7). No actualizar sin decisión. -->
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <!-- PDFsharp arrastra la 8.0.1, con vulnerabilidades conocidas (NU1902/NU1903). -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Liberation Sans (SIL OFL 1.1): viaja con la plantilla para que el PDF se vea igual en cualquier servidor. -->
+    <EmbeddedResource Include="Documents\Fonts\*.ttf" LogicalName="SIA.DocumentsService.Fonts.%(Filename)%(Extension)" />
+    <None Include="Documents\Fonts\LiberationSans-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>

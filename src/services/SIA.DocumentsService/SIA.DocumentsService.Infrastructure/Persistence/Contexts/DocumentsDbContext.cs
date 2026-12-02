@@ -3,6 +3,7 @@ using SIA.BuildingBlocks.Application.Tenancy;
 using SIA.BuildingBlocks.Infrastructure.Tenancy;
 using SIA.BuildingBlocks.Messaging.Inbox;
 using SIA.DocumentsService.Domain.Entities;
+using SIA.DocumentsService.Domain.References;
 
 namespace SIA.DocumentsService.Infrastructure.Persistence.Contexts;
 
@@ -24,6 +25,21 @@ public sealed class DocumentsDbContext : DbContext, ITenantFilteredDbContext
     public DbSet<Document> Documents => Set<Document>();
 
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
+
+    public DbSet<Letterhead> Letterheads => Set<Letterhead>();
+
+    // Copias locales de datos de referencia alimentadas por eventos (ADR-04, sección 6).
+    public DbSet<PersonReference> PersonReferences => Set<PersonReference>();
+
+    public DbSet<TeacherReference> TeacherReferences => Set<TeacherReference>();
+
+    public DbSet<DivisionHeadReference> DivisionHeadReferences => Set<DivisionHeadReference>();
+
+    public DbSet<AcademicPeriodReference> AcademicPeriodReferences => Set<AcademicPeriodReference>();
+
+    public DbSet<EducationalProgramReference> EducationalProgramReferences => Set<EducationalProgramReference>();
+
+    public DbSet<SubjectReference> SubjectReferences => Set<SubjectReference>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

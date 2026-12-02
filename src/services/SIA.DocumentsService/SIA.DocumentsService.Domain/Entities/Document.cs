@@ -4,8 +4,9 @@ using SIA.DocumentsService.Domain.Enums;
 namespace SIA.DocumentsService.Domain.Entities;
 
 /// <summary>
-/// Documento oficial generado por un proceso de SIA. Guarda los metadatos y la referencia al recurso de negocio
-/// que lo originó; el contenido del archivo se define en DOC-02. Las versiones anteriores no se sobrescriben.
+/// Documento oficial generado por un proceso de SIA. Guarda los metadatos, la referencia al recurso de negocio
+/// que lo originó y lo necesario para regenerar el PDF (ADR-04): foto de datos, versión de plantilla y membrete.
+/// Las versiones anteriores no se sobrescriben.
 /// </summary>
 public sealed class Document : ITenantOwned
 {
@@ -21,9 +22,12 @@ public sealed class Document : ITenantOwned
         string sourceType,
         Guid sourceId,
         int version,
+        DocumentContent content,
         Guid correlationId,
         DateTime createdAtUtc)
     {
+        ArgumentNullException.ThrowIfNull(content);
+
         if (tenantId == Guid.Empty)
         {
             throw new ArgumentException("El tenant es obligatorio.", nameof(tenantId));
@@ -65,6 +69,9 @@ public sealed class Document : ITenantOwned
         SourceType = sourceType.Trim();
         SourceId = sourceId;
         Version = version;
+        DataSnapshot = content.DataSnapshot;
+        TemplateVersion = content.TemplateVersion;
+        LetterheadId = content.LetterheadId;
         Status = DocumentStatus.Current;
         CorrelationId = correlationId;
         CreatedAtUtc = createdAtUtc;
@@ -76,6 +83,14 @@ public sealed class Document : ITenantOwned
     public string SourceType { get; private set; } = string.Empty;
     public Guid SourceId { get; private set; }
     public int Version { get; private set; }
+
+    /// <summary>
+    /// Foto de datos de esta versión (JSON). Es lo único que se usa para regenerar el PDF.
+    /// </summary>
+    public string DataSnapshot { get; private set; } = string.Empty;
+
+    public int TemplateVersion { get; private set; }
+    public Guid LetterheadId { get; private set; }
     public DocumentStatus Status { get; private set; }
     public Guid CorrelationId { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
@@ -89,23 +104,25 @@ public sealed class Document : ITenantOwned
         DocumentType documentType,
         string sourceType,
         Guid sourceId,
+        DocumentContent content,
         Guid correlationId,
         DateTime createdAtUtc)
     {
-        return new Document(tenantId, documentType, sourceType, sourceId, 1, correlationId, createdAtUtc);
+        return new Document(tenantId, documentType, sourceType, sourceId, 1, content, correlationId, createdAtUtc);
     }
 
     /// <summary>
-    /// Nueva versión del mismo documento. La versión vigente pasa a histórico y no se modifica su contenido.
+    /// Nueva versión del mismo documento con sus propios datos. La versión vigente pasa a histórico y no se
+    /// modifica su contenido.
     /// </summary>
-    public Document CreateNextVersion(Guid correlationId, DateTime createdAtUtc)
+    public Document CreateNextVersion(DocumentContent content, Guid correlationId, DateTime createdAtUtc)
     {
         if (Status != DocumentStatus.Current)
         {
             throw new InvalidOperationException("Solo se puede generar una nueva versión a partir de la versión vigente.");
         }
 
-        var next = new Document(TenantId, DocumentType, SourceType, SourceId, Version + 1, correlationId, createdAtUtc);
+        var next = new Document(TenantId, DocumentType, SourceType, SourceId, Version + 1, content, correlationId, createdAtUtc);
 
         Status = DocumentStatus.Superseded;
         SupersededAtUtc = createdAtUtc;

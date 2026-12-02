@@ -6,6 +6,7 @@ namespace SIA.DocumentsService.Tests.Domain;
 public sealed class DocumentTests
 {
     private static readonly DateTime Now = new(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DocumentContent Content = new("{\"schemaVersion\":1}", 1, Guid.NewGuid());
 
     [Fact]
     public void CreateFirstVersion_WithValidData_ShouldCreateCurrentVersionOne()
@@ -14,7 +15,7 @@ public sealed class DocumentTests
         var sourceId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var document = Document.CreateFirstVersion(tenantId, DocumentType.AcademicLoadIndividual, " AcademicLoad ", sourceId, correlationId, Now);
+        var document = Document.CreateFirstVersion(tenantId, DocumentType.AcademicLoadIndividual, " AcademicLoad ", sourceId, Content, correlationId, Now);
 
         Assert.NotEqual(Guid.Empty, document.Id);
         Assert.Equal(tenantId, document.TenantId);
@@ -35,7 +36,7 @@ public sealed class DocumentTests
         var later = Now.AddDays(3);
         var correlationId = Guid.NewGuid();
 
-        var second = first.CreateNextVersion(correlationId, later);
+        var second = first.CreateNextVersion(Content, correlationId, later);
 
         Assert.Equal(DocumentStatus.Superseded, first.Status);
         Assert.Equal(later, first.SupersededAtUtc);
@@ -53,23 +54,23 @@ public sealed class DocumentTests
     public void CreateNextVersion_FromSupersededVersion_ShouldThrow()
     {
         var first = CreateDocument();
-        first.CreateNextVersion(Guid.NewGuid(), Now.AddDays(1));
+        first.CreateNextVersion(Content, Guid.NewGuid(), Now.AddDays(1));
 
-        Assert.Throws<InvalidOperationException>(() => first.CreateNextVersion(Guid.NewGuid(), Now.AddDays(2)));
+        Assert.Throws<InvalidOperationException>(() => first.CreateNextVersion(Content, Guid.NewGuid(), Now.AddDays(2)));
     }
 
     [Fact]
     public void CreateFirstVersion_WithEmptyTenant_ShouldThrow()
     {
         Assert.Throws<ArgumentException>(() =>
-            Document.CreateFirstVersion(Guid.Empty, DocumentType.AcademicLoadGeneral, "AcademicLoad", Guid.NewGuid(), Guid.NewGuid(), Now));
+            Document.CreateFirstVersion(Guid.Empty, DocumentType.AcademicLoadGeneral, "AcademicLoad", Guid.NewGuid(), Content, Guid.NewGuid(), Now));
     }
 
     [Fact]
     public void CreateFirstVersion_WithUndefinedType_ShouldThrow()
     {
         Assert.Throws<ArgumentException>(() =>
-            Document.CreateFirstVersion(Guid.NewGuid(), (DocumentType)99, "AcademicLoad", Guid.NewGuid(), Guid.NewGuid(), Now));
+            Document.CreateFirstVersion(Guid.NewGuid(), (DocumentType)99, "AcademicLoad", Guid.NewGuid(), Content, Guid.NewGuid(), Now));
     }
 
     [Theory]
@@ -78,7 +79,7 @@ public sealed class DocumentTests
     public void CreateFirstVersion_WithoutSourceType_ShouldThrow(string sourceType)
     {
         Assert.Throws<ArgumentException>(() =>
-            Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadGeneral, sourceType, Guid.NewGuid(), Guid.NewGuid(), Now));
+            Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadGeneral, sourceType, Guid.NewGuid(), Content, Guid.NewGuid(), Now));
     }
 
     [Fact]
@@ -87,25 +88,25 @@ public sealed class DocumentTests
         var sourceType = new string('x', Document.SourceTypeMaxLength + 1);
 
         Assert.Throws<ArgumentException>(() =>
-            Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadGeneral, sourceType, Guid.NewGuid(), Guid.NewGuid(), Now));
+            Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadGeneral, sourceType, Guid.NewGuid(), Content, Guid.NewGuid(), Now));
     }
 
     [Fact]
     public void CreateFirstVersion_WithEmptySourceId_ShouldThrow()
     {
         Assert.Throws<ArgumentException>(() =>
-            Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadGeneral, "AcademicLoad", Guid.Empty, Guid.NewGuid(), Now));
+            Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadGeneral, "AcademicLoad", Guid.Empty, Content, Guid.NewGuid(), Now));
     }
 
     [Fact]
     public void CreateFirstVersion_WithEmptyCorrelationId_ShouldThrow()
     {
         Assert.Throws<ArgumentException>(() =>
-            Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadGeneral, "AcademicLoad", Guid.NewGuid(), Guid.Empty, Now));
+            Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadGeneral, "AcademicLoad", Guid.NewGuid(), Content, Guid.Empty, Now));
     }
 
     private static Document CreateDocument()
     {
-        return Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadIndividual, "AcademicLoad", Guid.NewGuid(), Guid.NewGuid(), Now);
+        return Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadIndividual, "AcademicLoad", Guid.NewGuid(), Content, Guid.NewGuid(), Now);
     }
 }
