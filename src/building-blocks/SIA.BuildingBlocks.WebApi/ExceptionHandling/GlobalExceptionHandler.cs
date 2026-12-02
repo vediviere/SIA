@@ -36,6 +36,18 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
           exception.Message,
           "https://sia/errors/conflict"),
 
+      BadGatewayException => CreateProblemDetails(
+          StatusCodes.Status502BadGateway,
+          "Error en un servicio dependiente",
+          exception.Message,
+          "https://sia/errors/bad-gateway"),
+
+      ServiceUnavailableException => CreateProblemDetails(
+          StatusCodes.Status503ServiceUnavailable,
+          "Servicio no disponible",
+          exception.Message,
+          "https://sia/errors/service-unavailable"),
+
       ArgumentException => CreateProblemDetails(
           StatusCodes.Status400BadRequest,
           "Solicitud no válida",

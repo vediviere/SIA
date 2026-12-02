@@ -2,10 +2,10 @@ using SIA.BuildingBlocks.Application.Exceptions;
 
 namespace SIA.IdentityService.Application.Common.Exceptions;
 
-public sealed class AcademicStaffServiceUnavailableException : ConflictException
+public sealed class AcademicStaffServiceUnavailableException : ServiceUnavailableException
 {
     public AcademicStaffServiceUnavailableException()
-        : base("No fue posible realizar la vinculación con AcademicStaffService.")
+        : base("AcademicStaffService no respondió a tiempo o no está disponible. El cambio pudo haberse aplicado; reintentar la operación es seguro.")
     {
     }
 }

@@ -273,7 +273,7 @@ Por lo tanto:
 
 `IdentityService` inicia la vinculación y la desvinculación, pero no es propietario de la relación ni la persiste en su base de datos.
 
-La decisión está registrada en `docs/architecture/ADR-02-staff-account-link.md`. Esta sección describe el diseño acordado en SIA-158; su implementación todavía no está completa.
+La decisión está registrada en `docs/architecture/ADR-02-staff-account-link.md`. El lado de `IdentityService` (pasos 5 y 6 del PLAN-11) está implementado; el flujo completo requiere que `AcademicStaffService` valide el correo y `X-Service-Key` (pasos 2 y 3), por lo que debe desplegarse después de ellos.
 
 ##### Contratos públicos
 
@@ -326,7 +326,9 @@ Al vincular, el cuerpo de la llamada interna incluye la cuenta y su correo:
 
 El correo de la cuenta debe coincidir con el correo institucional de la persona. `AcademicStaffService` hace la comparación, sin distinguir mayúsculas ni espacios en los extremos, y responde `409` si no coincide, incluso al repetir un vínculo existente. El correo no se registra en logs.
 
-La llamada tiene un timeout de 5 segundos y no se reintenta automáticamente.
+La llamada tiene un timeout de 5 segundos y no se reintenta automáticamente. Tras un `503` por timeout el cambio pudo haberse aplicado; reintentar es seguro porque ambas operaciones son idempotentes.
+
+`X-Correlation-Id` se toma de la solicitud del administrador o se genera si falta o no es válido (`CorrelationIdMiddleware` de `SIA.BuildingBlocks.WebApi`), se reenvía a `AcademicStaffService` y se devuelve en la respuesta. Si `ServiceKey` no está configurada, la llamada se envía sin la clave, `AcademicStaffService` responde `403` e `IdentityService` responde `502`.
 
 Configuración:
 

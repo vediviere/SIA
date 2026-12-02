@@ -4,6 +4,7 @@ using SIA.IdentityService.Application.Interfaces.ExternalServices;
 using SIA.IdentityService.Contracts.Enums;
 using SIA.IdentityService.Contracts.Requests.Users;
 using SIA.IdentityService.Contracts.Responses.Users;
+using SIA.IdentityService.Domain.Enums;
 
 namespace SIA.IdentityService.Application.UseCases.Users;
 
@@ -56,6 +57,11 @@ public sealed class LinkStaffProfileUseCase
             throw new UserNotFoundException();
         }
 
+        if (user.Status != UserStatus.Active)
+        {
+            throw new StaffLinkAccountNotActiveException();
+        }
+
         var activeRoles = await _roleDataStore.GetActiveRolesAsync(user.Id, cancellationToken);
         var hasStaffRole = activeRoles.Any(role => StaffRoleCodes.Contains(role.Code));
 
@@ -67,6 +73,7 @@ public sealed class LinkStaffProfileUseCase
         return await _academicStaffClient.LinkAccountAsync(
             request.PersonId,
             user.Id,
+            user.Email,
             correlationId,
             cancellationToken);
     }
