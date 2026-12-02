@@ -6,6 +6,7 @@ using SIA.AcademicStaffService.Contracts.IntegrationEvents;
 using SIA.AcademicStaffService.Contracts.IntegrationEvents.Persons;
 using SIA.AcademicStaffService.Domain.Entities;
 using SIA.AcademicStaffService.Infrastructure.Persistence.Contexts;
+using SIA.BuildingBlocks.Infrastructure.Tenancy;
 using SIA.BuildingBlocks.Messaging.Outbox;
 
 namespace SIA.AcademicStaffService.Infrastructure.Persistence.DataStores;
@@ -21,9 +22,11 @@ public sealed class PersonDataStore : IPersonDataStore
 
     public Task<bool> EmployeeNumberExistsAsync(string employeeNumber, CancellationToken cancellationToken)
     {
-        return _dbContext.Persons.AnyAsync(
-            person => person.EmployeeNumber == employeeNumber,
-            cancellationToken);
+        // Excepción documentada del filtro de tenant (ADR-03): el índice único de EmployeeNumber es global,
+        // así que la validación también debe serlo para responder 409 y no chocar con el índice.
+        return _dbContext.Persons
+            .IgnoreQueryFilters([TenantQueryFilterExtensions.FilterName])
+            .AnyAsync(person => person.EmployeeNumber == employeeNumber, cancellationToken);
     }
 
     public Task<Person?> GetPersonByIdAsync(Guid tenantId, Guid personId, CancellationToken cancellationToken)

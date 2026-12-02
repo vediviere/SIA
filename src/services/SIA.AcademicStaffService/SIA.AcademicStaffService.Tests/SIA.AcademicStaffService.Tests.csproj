@@ -27,6 +27,7 @@
     <ProjectReference Include="..\SIA.AcademicStaffService.Application\SIA.AcademicStaffService.Application.csproj" />
     <ProjectReference Include="..\SIA.AcademicStaffService.Domain\SIA.AcademicStaffService.Domain.csproj" />
     <ProjectReference Include="..\SIA.AcademicStaffService.Infrastructure\SIA.AcademicStaffService.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\building-blocks\SIA.BuildingBlocks.WebApi\SIA.BuildingBlocks.WebApi.csproj" />
   </ItemGroup>
 
   <ItemGroup>

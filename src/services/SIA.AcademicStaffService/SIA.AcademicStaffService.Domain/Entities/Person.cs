@@ -1,6 +1,8 @@
-﻿namespace SIA.AcademicStaffService.Domain.Entities;
+﻿using SIA.BuildingBlocks.Domain.Tenancy;
 
-public sealed class Person
+namespace SIA.AcademicStaffService.Domain.Entities;
+
+public sealed class Person : ITenantOwned
 {
     private Person()
     {

@@ -4,6 +4,8 @@ using SIA.AcademicStaffService.Contracts.IntegrationEvents.Persons;
 using SIA.AcademicStaffService.Domain.Entities;
 using SIA.AcademicStaffService.Infrastructure.Persistence.Contexts;
 using SIA.AcademicStaffService.Infrastructure.Persistence.DataStores;
+using SIA.AcademicStaffService.Tests.Common.Fakes;
+using SIA.BuildingBlocks.Infrastructure.Tenancy;
 
 namespace SIA.AcademicStaffService.Tests.Infrastructure.Persistence;
 
@@ -16,7 +18,8 @@ public sealed class PersonDataStoreTests
             .UseSqlServer("Server=localhost;Database=ModelOnly;Trusted_Connection=True;")
             .Options;
 
-        using var dbContext = new AcademicStaffDbContext(options);
+        // Solo se inspecciona el modelo; el tenant no interviene.
+        using var dbContext = new AcademicStaffDbContext(options, new FakeCurrentTenant(Guid.NewGuid()));
 
         var personType = dbContext.Model.FindEntityType(typeof(Person))!;
         var userIdIndex = Assert.Single(
@@ -42,7 +45,7 @@ public sealed class PersonDataStoreTests
         var userId = Guid.NewGuid();
         await SeedLinkedPersonAsync(databaseName, tenantId, userId);
 
-        await using var dbContext = CreateInMemoryContext(databaseName);
+        await using var dbContext = CreateInMemoryContext(databaseName, tenantId);
         var dataStore = new PersonDataStore(dbContext);
 
         var exists = await dataStore.UserIdExistsAsync(tenantId, userId, CancellationToken.None);
@@ -56,11 +59,12 @@ public sealed class PersonDataStoreTests
         var databaseName = Guid.NewGuid().ToString();
         var userId = Guid.NewGuid();
         await SeedLinkedPersonAsync(databaseName, Guid.NewGuid(), userId);
+        var otherTenantId = Guid.NewGuid();
 
-        await using var dbContext = CreateInMemoryContext(databaseName);
+        await using var dbContext = CreateInMemoryContext(databaseName, otherTenantId);
         var dataStore = new PersonDataStore(dbContext);
 
-        var exists = await dataStore.UserIdExistsAsync(Guid.NewGuid(), userId, CancellationToken.None);
+        var exists = await dataStore.UserIdExistsAsync(otherTenantId, userId, CancellationToken.None);
 
         Assert.False(exists);
     }
@@ -72,11 +76,11 @@ public sealed class PersonDataStoreTests
         var tenantId = Guid.NewGuid();
         var personId = await SeedPersonAsync(databaseName, tenantId);
 
-        await using var staleContext = CreateInMemoryContext(databaseName);
+        await using var staleContext = CreateInMemoryContext(databaseName, tenantId);
         var staleDataStore = new PersonDataStore(staleContext);
         var stalePerson = (await staleDataStore.GetPersonByIdAsync(tenantId, personId, CancellationToken.None))!;
 
-        await using (var concurrentContext = CreateInMemoryContext(databaseName))
+        await using (var concurrentContext = CreateInMemoryContext(databaseName, tenantId))
         {
             var concurrentDataStore = new PersonDataStore(concurrentContext);
             var concurrentPerson = (await concurrentDataStore.GetPersonByIdAsync(tenantId, personId, CancellationToken.None))!;
@@ -99,7 +103,7 @@ public sealed class PersonDataStoreTests
 
         Assert.Contains(personId.ToString(), exception.Message);
 
-        await using var verificationContext = CreateInMemoryContext(databaseName);
+        await using var verificationContext = CreateInMemoryContext(databaseName, tenantId);
         var storedPerson = await verificationContext.Persons.AsNoTracking().SingleAsync(person => person.Id == personId);
         Assert.True(storedPerson.Status);
         Assert.NotNull(storedPerson.UserId);
@@ -108,18 +112,20 @@ public sealed class PersonDataStoreTests
         // En SQL Server, SaveChangesAsync envuelve persona y Outbox en una sola transacción.
     }
 
-    private static AcademicStaffDbContext CreateInMemoryContext(string databaseName)
+    // Con el filtro global de tenant (ADR-03), cada contexto opera sobre el tenant indicado, como en producción.
+    private static AcademicStaffDbContext CreateInMemoryContext(string databaseName, Guid tenantId)
     {
         var options = new DbContextOptionsBuilder<AcademicStaffDbContext>()
             .UseInMemoryDatabase(databaseName)
+            .AddInterceptors(new TenantWriteGuardInterceptor())
             .Options;
 
-        return new AcademicStaffDbContext(options);
+        return new AcademicStaffDbContext(options, new FakeCurrentTenant(tenantId));
     }
 
     private static async Task<Guid> SeedPersonAsync(string databaseName, Guid tenantId)
     {
-        await using var dbContext = CreateInMemoryContext(databaseName);
+        await using var dbContext = CreateInMemoryContext(databaseName, tenantId);
         var person = CreatePerson(tenantId);
 
         dbContext.Persons.Add(person);
@@ -130,7 +136,7 @@ public sealed class PersonDataStoreTests
 
     private static async Task SeedLinkedPersonAsync(string databaseName, Guid tenantId, Guid userId)
     {
-        await using var dbContext = CreateInMemoryContext(databaseName);
+        await using var dbContext = CreateInMemoryContext(databaseName, tenantId);
         var person = CreatePerson(tenantId);
         person.LinkUser(userId);
 

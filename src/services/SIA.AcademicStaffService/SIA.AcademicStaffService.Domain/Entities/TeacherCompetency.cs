@@ -1,8 +1,9 @@
 ﻿using System;
+using SIA.BuildingBlocks.Domain.Tenancy;
 
 namespace SIA.AcademicStaffService.Domain.Entities
 {
-    public sealed class TeacherCompetency
+    public sealed class TeacherCompetency : ITenantOwned
     {
         private TeacherCompetency()
         {

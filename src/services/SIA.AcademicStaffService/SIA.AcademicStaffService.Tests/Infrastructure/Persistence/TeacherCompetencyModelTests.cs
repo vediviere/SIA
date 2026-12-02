@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SIA.AcademicStaffService.Domain.Entities;
 using SIA.AcademicStaffService.Infrastructure.Persistence.Contexts;
+using SIA.AcademicStaffService.Tests.Common.Fakes;
 
 namespace SIA.AcademicStaffService.Tests.Infrastructure.Persistence;
 
@@ -18,7 +19,8 @@ public sealed class TeacherCompetencyModelTests
             .UseSqlServer("Server=localhost;Database=ModelOnly;Trusted_Connection=True;")
             .Options;
 
-        using var dbContext = new AcademicStaffDbContext(options);
+        // Solo se inspecciona el modelo; el tenant no interviene.
+        using var dbContext = new AcademicStaffDbContext(options, new FakeCurrentTenant(Guid.NewGuid()));
 
         var competencyType = dbContext.Model.FindEntityType(typeof(TeacherCompetency))!;
         var teacherType = dbContext.Model.FindEntityType(typeof(Teacher))!;
