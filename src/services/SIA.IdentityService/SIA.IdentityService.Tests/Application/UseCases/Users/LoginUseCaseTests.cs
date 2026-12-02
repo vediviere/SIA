@@ -145,5 +145,7 @@ public sealed class LoginUseCaseTests
     public Task RotateAsync(RefreshToken currentToken, RefreshToken newToken, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public Task RevokeAsync(RefreshToken refreshToken, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task<int> RevokeFamilyAfterReuseAsync(RefreshToken reusedToken, Guid tenantId, Guid correlationId, CancellationToken cancellationToken) => Task.FromResult(0);
   }
 }

@@ -22,7 +22,7 @@ public sealed class PersonConfiguration
             .IsRequired();
 
         builder.Property(person => person.UserId)
-        .IsConcurrencyToken();
+            .IsConcurrencyToken();
 
         builder.Property(person => person.EmployeeNumber)
             .HasMaxLength(50)
@@ -60,9 +60,9 @@ public sealed class PersonConfiguration
 
         builder.Property(person => person.UpdatedAtUtc);
 
-        builder.HasIndex(person => person.UserId)
-        .IsUnique()
-        .HasFilter("[UserId] IS NOT NULL");
+        builder.HasIndex(person => new { person.TenantId, person.UserId })
+            .IsUnique()
+            .HasFilter("[UserId] IS NOT NULL");
 
         builder.HasIndex(person => person.EmployeeNumber)
             .IsUnique();
