@@ -8,6 +8,19 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.9" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.9" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <!-- Fija la versión para evitar la vulnerabilidad GHSA-v5pm-xwqc-g5wc de la 2.0.0 transitiva (igual que ReportingService). -->
+    <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.2.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\building-blocks\SIA.BuildingBlocks.WebApi\SIA.BuildingBlocks.WebApi.csproj" />
     <ProjectReference Include="..\SIA.DocumentsService.Application\SIA.DocumentsService.Application.csproj" />
     <ProjectReference Include="..\SIA.DocumentsService.Infrastructure\SIA.DocumentsService.Infrastructure.csproj" />
     <ProjectReference Include="..\SIA.DocumentsService.Contracts\SIA.DocumentsService.Contracts.csproj" />
