@@ -11,7 +11,7 @@ namespace SIA.SchedulingService.Api.Controllers.Academic;
 
 [Authorize]
 [ApiController]
-[Route("api/[AcademicLoadGroups]")]
+[Route("api/AcademicLoadGroups")]
 
 public sealed class AcademicLoadGroupsController : ControllerBase
 {

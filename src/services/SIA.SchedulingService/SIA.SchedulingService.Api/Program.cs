@@ -233,6 +233,7 @@ builder.Services.AddScoped<UpdateAcademicLoadUseCase>();
 builder.Services.AddScoped<DeactivateAcademicLoadUseCase>();
 builder.Services.AddScoped<ActivateAcademicLoadUseCase>();
 builder.Services.AddScoped<GetAcademicLoadByIdUseCase>();
+builder.Services.AddScoped<GetApprovedByTeacherUseCase>();
 
 //TeachingSupportHours
 builder.Services.AddScoped<CreateTeachingSupportHoursUseCase>();
@@ -282,6 +283,8 @@ builder.Services.AddScoped<ApplyCorrectionUseCase>();
 // UseCases: Tutores de Grupos
 builder.Services.AddScoped<IAcademicLoadGroupDataStore, AcademicLoadGroupDataStore>();
 builder.Services.AddScoped<IAcademicLoadGroupQueries, AcademicLoadGroupQueries>();
+
+
 
 // ExternalServices: AcademicStaffService
 builder.Services.AddHttpClient<IAcademicStaffServiceClient, AcademicStaffServiceClient>(client =>
