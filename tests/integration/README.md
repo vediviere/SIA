@@ -5,6 +5,7 @@ Levantan las APIs reales en memoria con `WebApplicationFactory` y ejercitan el f
 | Proyecto | Qué cubre |
 |---|---|
 | `SIA.WorkflowService.IntegrationTests` | Procesos de revisión de WorkflowService (SQLite en memoria) |
+| `SIA.ProposalReviewFlow.IntegrationTests` | Segundo tramo de PR-001 de extremo a extremo (PLAN-07, SIA-154): AdminBff, SchedulingService y WorkflowService; los eventos pasan del Outbox del emisor al consumidor real del receptor por el bus en memoria de MassTransit. Detalle en `PLAN-07-Prueba-vertical-segundo-tramo-PR-001.md` de SchedulingService |
 | `SIA.StaffAccountLink.IntegrationTests` | Vínculo cuenta–perfil de staff de extremo a extremo (PLAN-11, paso 7): IdentityService llama al AcademicStaffService de prueba con `X-Service-Key`, y cada prueba corresponde a un criterio de aceptación del PLAN-11 (sección 11) |
 
 ## Notas
