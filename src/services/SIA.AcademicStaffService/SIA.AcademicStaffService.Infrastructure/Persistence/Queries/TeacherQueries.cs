@@ -108,4 +108,13 @@ public sealed class TeacherQueries : ITeacherQueries
             .ThenBy(x => x.ProfessionalProfile)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<Guid?> GetTeacherIdByEmailAsync(Guid tenantId, string email, CancellationToken cancellationToken)
+    {
+        return await (from teacher in _dbContext.Teachers.AsNoTracking()
+                      join person in _dbContext.Persons.AsNoTracking() on teacher.PersonId equals person.Id
+                      where teacher.TenantId == tenantId && person.TenantId == tenantId &&
+                            person.Email == email && teacher.Status
+                      select (Guid?)teacher.Id).FirstOrDefaultAsync(cancellationToken);
+    }
 }

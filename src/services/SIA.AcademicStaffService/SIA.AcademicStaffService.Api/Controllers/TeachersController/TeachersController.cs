@@ -7,6 +7,7 @@ using SIA.AcademicStaffService.Application.UseCases.Teachers;
 using SIA.AcademicStaffService.Contracts.Requests.Teacher;
 using SIA.AcademicStaffService.Contracts.Responses.Teacher;
 using SIA.AcademicStaffService.Contracts.Responses.TeacherCompetency;
+using System.Security.Claims;
 
 namespace SIA.AcademicStaffService.Api.Controllers;
 
@@ -198,6 +199,20 @@ public sealed class TeachersController : ControllerBase
         }).ToList();
 
         return Ok(response);
+    }
+
+    [HttpGet("me")]
+    [ProducesResponseType(typeof(Guid), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<Guid>> GetCurrentTeacherIdAsync(CancellationToken cancellationToken)
+    {
+        var email = User.FindFirst("email")?.Value ?? User.FindFirst(ClaimTypes.Email)?.Value;
+        var teacherId = await _teacherQueries.GetTeacherIdByEmailAsync(_tenantContext.TenantId, email!, cancellationToken);
+
+        if (teacherId is null)
+            return NotFound();
+
+        return Ok(teacherId.Value);
     }
 
     private Guid ResolveCorrelationId()
