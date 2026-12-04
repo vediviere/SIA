@@ -92,6 +92,8 @@ public sealed class SchedulingClientTests
         Assert.Equal(request.ProposalId, body.ProposalId);
         Assert.Equal(request.TeacherId, body.TeacherId);
         Assert.Equal(request.OfficialLetterNumber, body.OfficialLetterNumber);
+        Assert.Equal(request.ClassHours, body.ClassHours);
+        Assert.Equal(request.SupportHours, body.SupportHours);
     }
 
     [Fact]
@@ -231,6 +233,8 @@ public sealed class SchedulingClientTests
             AcademicPeriodId = Guid.NewGuid(),
             OfficialLetterNumber = "OF-2026-001",
             ProposedDate = DateTime.UtcNow,
+            ClassHours = 18,
+            SupportHours = 2,
             AssignmentDate = DateTime.UtcNow.AddDays(1)
         };
     }
@@ -247,8 +251,8 @@ public sealed class SchedulingClientTests
             AcademicPeriodId = request.AcademicPeriodId,
             OfficialLetterNumber = request.OfficialLetterNumber,
             ProposedDate = request.ProposedDate,
-            ClassHours = 0,
-            SupportHours = 0,
+            ClassHours = request.ClassHours,
+            SupportHours = request.SupportHours,
             AssignmentDate = request.AssignmentDate,
             Status = true,
             CreatedAtUtc = DateTime.UtcNow,

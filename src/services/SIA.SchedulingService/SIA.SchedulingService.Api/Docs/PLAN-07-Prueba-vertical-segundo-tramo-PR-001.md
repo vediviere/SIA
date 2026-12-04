@@ -61,7 +61,7 @@ Repite el mismo recorrido contra la infraestructura local para observar las cola
 3. Obtener de IdentityService un token de un usuario con rol `DivisionHead` y otro con rol `Coordinator` del mismo tenant.
 4. Como Jefe de División, por AdminBff:
    * `POST /api/academic-planning/proposals` con programa, periodo y jefe de división.
-   * Registrar al menos una carga de la propuesta (ver «Hallazgos», punto 2).
+   * `POST /api/academic-planning/proposals/{id}/loads` con al menos una carga, incluidas `classHours` y `supportHours`.
    * `POST /api/academic-planning/proposals/{id}/submit-for-review` con `X-Correlation-Id`.
 5. En RabbitMQ Management (puerto 15672), la cola `sia-workflow-proposal-submitted-v1` recibe y consume el mensaje.
 6. Como Coordinador, por AdminBff:
@@ -75,5 +75,5 @@ Repite el mismo recorrido contra la infraestructura local para observar las cola
 ## Hallazgos
 
 1. **Resuelto: SchedulingService no arrancaba.** `AcademicLoadGroupsController` declaraba la ruta `api/[AcademicLoadGroups]`, que ASP.NET no resuelve. El PR #172 (SIA-173) la corrigió a `api/AcademicLoadGroups`; la prueba ya levanta SchedulingService completo, sin excluir controllers, y la ejecución manual ya no está bloqueada.
-2. **AdminBff no puede registrar cargas.** `POST /api/academic-planning/proposals/{id}/loads` no envía `ClassHours` ni `SupportHours`, que SchedulingService exige. Es parte del primer tramo; la prueba registra la carga directamente en SchedulingService con el mismo token.
+2. **Resuelto: AdminBff no podía registrar cargas.** `POST /api/academic-planning/proposals/{id}/loads` no enviaba `ClassHours` ni `SupportHours`, que SchedulingService exige desde el PR #153 (SIA-166), y respondía 400. AdminBff ya los recibe y los reenvía; la prueba registra la carga por AdminBff, como el frontend.
 3. **El evento verificado es el de SCHED-20 (SIA-148).** `AcademicLoadApprovedV1` llegó a `develop` con el PR #126 de SIA-148, que ya está finalizada. La prueba verifica ese contrato; si cambia en una versión posterior, esta prueba debe revisarse.

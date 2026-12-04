@@ -14,5 +14,9 @@ public sealed record LoadCreateDto
 
   public required DateTime ProposedDate { get; init; }
 
+  public required int ClassHours { get; init; }
+
+  public required int SupportHours { get; init; }
+
   public required DateTime AssignmentDate { get; init; }
 }

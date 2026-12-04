@@ -54,12 +54,8 @@ public sealed class ReviewFlow
 
         flow.ProposalId = proposal.Id;
 
-        // AdminBff no envía ClassHours ni SupportHours al crear la carga y Scheduling los exige (defecto del primer
-        // tramo, fuera de este alcance): la carga se registra directamente en SchedulingService con el mismo token.
-        using var scheduling = environment.CreateSchedulingClient(ReviewFlowEnvironment.CreateToken(flow.TenantId, flow.DivisionHeadId, "DivisionHead"));
-        var load = await SendAsync<IdBody>(scheduling, HttpMethod.Post, "api/AcademicLoad", new
+        var load = await SendAsync<IdBody>(flow._divisionHead, HttpMethod.Post, $"api/academic-planning/proposals/{flow.ProposalId}/loads", new
         {
-            ProposalId = flow.ProposalId,
             TeacherId = Guid.NewGuid(),
             flow.DivisionHeadId,
             flow.AcademicPeriodId,
