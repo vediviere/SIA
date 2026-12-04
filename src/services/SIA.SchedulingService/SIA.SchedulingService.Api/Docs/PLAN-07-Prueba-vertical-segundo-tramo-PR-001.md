@@ -74,6 +74,6 @@ Repite el mismo recorrido contra la infraestructura local para observar las cola
 
 ## Hallazgos
 
-1. **SchedulingService no arranca en `develop`.** `AcademicLoadGroupsController` declara la ruta `api/[AcademicLoadGroups]`, que ASP.NET no resuelve (los tokens válidos son `[controller]` y `[action]`). La prueba automatizada excluye ese controller del host de prueba mientras se corrige en su propio bugfix; la ejecución manual queda bloqueada hasta entonces.
+1. **Resuelto: SchedulingService no arrancaba.** `AcademicLoadGroupsController` declaraba la ruta `api/[AcademicLoadGroups]`, que ASP.NET no resuelve. El PR #172 (SIA-173) la corrigió a `api/AcademicLoadGroups`; la prueba ya levanta SchedulingService completo, sin excluir controllers, y la ejecución manual ya no está bloqueada.
 2. **AdminBff no puede registrar cargas.** `POST /api/academic-planning/proposals/{id}/loads` no envía `ClassHours` ni `SupportHours`, que SchedulingService exige. Es parte del primer tramo; la prueba registra la carga directamente en SchedulingService con el mismo token.
 3. **El evento verificado es el de SCHED-20 (SIA-148).** `AcademicLoadApprovedV1` llegó a `develop` con el PR #126 de SIA-148, que ya está finalizada. La prueba verifica ese contrato; si cambia en una versión posterior, esta prueba debe revisarse.
