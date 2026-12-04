@@ -69,12 +69,6 @@ public sealed class ReviewFlowEnvironment : IAsyncDisposable
             {
                 ReplaceDatabase<SchedulingDbContext>(services, options => options.UseInMemoryDatabase(_schedulingDatabase));
                 UseInMemoryBus(services);
-
-                // TEMPORAL: AcademicLoadGroupsController declara la ruta "api/[AcademicLoadGroups]", que ASP.NET no
-                // resuelve, y SchedulingService no arranca. No forma parte de este flujo; se excluye solo aquí hasta
-                // que se corrija en su propio bugfix. Al corregirse, quitar esta línea y ExcludedControllerProvider.
-                services.AddControllers().ConfigureApplicationPartManager(manager =>
-                    manager.FeatureProviders.Add(new ExcludedControllerProvider("AcademicLoadGroupsController")));
             });
         });
 
