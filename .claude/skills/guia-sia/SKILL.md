@@ -15,21 +15,21 @@ El objetivo es que toda afirmación sobre el proyecto tenga una fuente y que las
 
 ## Reglas comunes a todos los modos
 - **Fuentes y autoridad:** las define `.claude/agents/yacatecuhtli-el-guia.md`. El índice de temas está en `docs/README.md` y las decisiones en `docs/decisions/`.
-- **Delegar la lectura:** encarga la lectura de documentos y código al subagente `yacatecuhtli-el-guia`. Pásale el tema, los servicios y los conceptos (en español y en inglés), y la pregunta concreta. Así la lectura completa no llena el contexto principal.
-- **Jira:** lo consultas tú, no el subagente. Si no tienes acceso a Jira, dilo en "Qué no revisé".
+- **Delegar la lectura:** encarga al subagente `yacatecuhtli-el-guia` la lectura de documentos, de código y de **Jira**. Pásale el tema, los servicios y los conceptos (en español y en inglés), las claves de Jira que conozcas y la pregunta concreta. Así la lectura completa no llena el contexto principal.
+- **Si el subagente no pudo leer Jira** (lo indica en "Qué no revisé"): haz tú las consultas de Jira que faltaron. Si tampoco tienes acceso, dilo en tu respuesta.
+- **Verifica antes de afirmar:** el informe del subagente es evidencia, no prueba. Antes de presentar como hecho algo que cambie una tarea o una decisión, comprueba sus afirmaciones clave en la fuente que cita.
 - **Citas:** cada afirmación lleva archivo y sección (o `ruta:línea`, o la clave de Jira).
 - **Verificado contra inferido:** sepáralos siempre y di qué no revisaste.
 - **Búsquedas vacías:** una búsqueda sin resultados no prueba nada; usa sinónimos y lee los documentos del área.
 - **Cambios:** esta skill no modifica código. Solo escribe en `docs/decisions/` y `docs/README.md` (modo `registrar-decision`).
 
 ## Modo `consultar <tema>`
-1. Lanza `yacatecuhtli-el-guia` con el tema.
-2. Busca en Jira tareas y comentarios del tema: `text ~ "<término>"` y `summary ~ "<término>"`. Revisa los comentarios de las tareas clave, porque ahí suelen quedar decisiones.
-3. Une ambas respuestas con el formato del subagente y agrega una sección `## Jira`.
-4. **Decisiones sin registrar:** si una decisión solo está en Jira o en la conversación y no en `docs/`, señálala y propón registrarla con `registrar-decision`.
+1. Lanza `yacatecuhtli-el-guia` con el tema. Incluye en la pregunta que busque en Jira las tareas y los comentarios del tema, porque ahí suelen quedar las decisiones.
+2. Presenta su respuesta con su formato, incluida la sección `## Jira`.
+3. **Decisiones sin registrar:** si una decisión solo está en Jira o en la conversación y no en `docs/`, señálala y propón registrarla con `registrar-decision`.
 
 ## Modo `validar-tarea <SIA-NNN o borrador>`
-Lee la tarea completa (descripción, épica, etiquetas, responsable y comentarios) y revisa cada punto de [references/checklist-tarea.md](references/checklist-tarea.md). Lanza `yacatecuhtli-el-guia` para los puntos de documentación y de código.
+Lanza `yacatecuhtli-el-guia` con la clave de la tarea, o con el borrador completo, y pídele que revise cada punto de [references/checklist-tarea.md](references/checklist-tarea.md). Debe leer la tarea en Jira, incluidos épica, etiquetas, responsable, enlaces y comentarios, y cubrir los puntos de Jira, documentación y código.
 
 Entrega:
 ```
