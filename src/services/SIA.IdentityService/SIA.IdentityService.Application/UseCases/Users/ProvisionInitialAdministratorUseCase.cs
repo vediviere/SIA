@@ -1,4 +1,5 @@
 using SIA.IdentityService.Application.Common.Exceptions;
+using SIA.IdentityService.Application.Common.Security;
 using SIA.IdentityService.Application.Interfaces.DataStores;
 using SIA.IdentityService.Application.Interfaces.Security;
 using SIA.IdentityService.Contracts.Enums;
@@ -43,6 +44,8 @@ public sealed class ProvisionInitialAdministratorUseCase
     {
       throw new ArgumentException("El identificador de correlación es obligatorio.", nameof(correlationId));
     }
+
+    PasswordPolicy.EnsureIsValid(temporaryPassword, nameof(temporaryPassword));
 
     var normalizedEmail = email.Trim().ToLowerInvariant();
     var administratorRoleCode = RoleCode.Administrator.ToString();
