@@ -62,5 +62,6 @@ Si dos fuentes se contradicen, manda la de mayor autoridad y, dentro del mismo n
 | Multi-tenancy | ADR-03, SEC-01, README de cada servicio |
 | Réplicas locales alimentadas por eventos | README de Documents, ADR-04 §6, PLAN-10, [DEC-001](decisions/DEC-001-jefe-division-en-notificaciones.md), [DEC-003](decisions/DEC-003-evento-division-head-updated.md) |
 | Cuentas, roles y perfil de staff | README de Identity, PLAN-11, ADR-02 |
+| Contraseñas | README de Identity § Política de contraseñas, [DEC-004](decisions/DEC-004-politica-contrasenas-identity.md) |
 
 **Numeración de pasos:** los `Paso-XX` de los documentos del repo no coinciden con la numeración del BPMN original en PDF; lo corrige SIA-199 (GOV-02). Cita el paso por su nombre además del número.

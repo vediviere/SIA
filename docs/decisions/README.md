@@ -17,6 +17,7 @@ Para registrar una decisión se puede usar la skill `guia-sia` en modo `registra
 | [DEC-001](DEC-001-jefe-division-en-notificaciones.md) | NotificationsService obtiene `DivisionHeadId → PersonId` del evento de alta de AcademicStaff | 2026-12-06 | Vigente | SIA-188 |
 | [DEC-002](DEC-002-dueno-catalogo-etiquetas.md) | El catálogo de etiquetas de competencia y su asociación con materias pertenecen a AcademicService | 2026-12-06 | Vigente | SIA-200 |
 | [DEC-003](DEC-003-evento-division-head-updated.md) | No usar `DivisionHeadUpdated` ni `CoordinatorUpdated` en consumidores nuevos: no se publican | 2026-12-06 | Vigente | SIA-188 |
+| [DEC-004](DEC-004-politica-contrasenas-identity.md) | Política de contraseñas de IdentityService: 8–128 caracteres, mayúscula, minúscula, dígito y símbolo; sin repetir la anterior | 2026-12-06 | Vigente | SIA-134 |
 
 ## Plantilla
 

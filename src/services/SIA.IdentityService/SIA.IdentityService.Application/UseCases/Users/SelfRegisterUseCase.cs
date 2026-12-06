@@ -1,4 +1,5 @@
 using SIA.IdentityService.Application.Common.Exceptions;
+using SIA.IdentityService.Application.Common.Security;
 using SIA.IdentityService.Application.Interfaces.DataStores;
 using SIA.IdentityService.Application.Interfaces.Security;
 using SIA.IdentityService.Application.Interfaces.Tenancy;
@@ -43,6 +44,8 @@ public sealed class SelfRegisterUseCase
     {
       throw new ArgumentException("El identificador de correlación es obligatorio.", nameof(correlationId));
     }
+
+    PasswordPolicy.EnsureIsValid(request.Password, nameof(request.Password));
 
     var instituteCode = request.InstituteCode.Trim().ToUpperInvariant();
     var normalizedEmail = request.Email.Trim().ToLowerInvariant();

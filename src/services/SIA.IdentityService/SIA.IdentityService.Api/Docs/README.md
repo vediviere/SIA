@@ -435,6 +435,32 @@ La matrícula y su validación no pertenecen a `IdentityService`.
 
 El flujo completo de autoregistro y validación de alumno puede evolucionar independientemente de las responsabilidades ya establecidas en este documento.
 
+### Política de contraseñas (IDENT-19)
+
+Todos los flujos que crean o cambian una contraseña aplican la misma política, `Application/Common/Security/PasswordPolicy`. Decisión registrada en [DEC-004](../../../../../docs/decisions/DEC-004-politica-contrasenas-identity.md).
+
+| Regla | Valor |
+| --- | --- |
+| Longitud | de 8 a 128 caracteres |
+| Mayúscula | al menos una |
+| Minúscula | al menos una |
+| Dígito | al menos uno |
+| Símbolo | al menos uno (cualquier carácter que no sea letra, dígito, espacio ni carácter de control) |
+| Reutilización | en el cambio de contraseña y en la contraseña inicial, la nueva debe ser distinta de la actual o de la provisional |
+
+Flujos que la aplican:
+
+| Flujo | Campo |
+| --- | --- |
+| Autorregistro (`POST /api/users/register`) | `password` |
+| Contraseña inicial (`POST /api/users/initial-password`) | `newPassword` |
+| Cambio de contraseña (`PUT /api/users/password`) | `newPassword` |
+| Alta de personal | `temporaryPassword` |
+| Aprovisionamiento inicial al arrancar | `Provisioning:TemporaryPassword`: si no cumple, el servicio no arranca |
+
+* Una contraseña que no cumple produce `400` (`InvalidPasswordException : ArgumentException`). El mensaje lista todas las reglas incumplidas y **nunca** incluye la contraseña.
+* El inicio de sesión **no** aplica la política, para que las cuentas creadas antes de ella sigan entrando. La cambian en el siguiente cambio de contraseña.
+
 ## Cuenta sin roles
 
 Una cuenta puede existir sin roles.

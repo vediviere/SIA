@@ -37,6 +37,23 @@ public sealed class ProvisionInitialAdministratorUseCaseTests
   }
 
   [Fact]
+  public async Task ExecuteAsync_WhenTemporaryPasswordViolatesPolicy_ShouldThrowAndNotProvision()
+  {
+    var role = new Role("Administrator", "Administrador institucional");
+    var userDataStore = new FakeUserDataStore();
+    var useCase = new ProvisionInitialAdministratorUseCase(userDataStore, new FakeRoleDataStore(role), new FakePasswordHasher());
+
+    await Assert.ThrowsAsync<InvalidPasswordException>(() => useCase.ExecuteAsync(
+      Guid.NewGuid(),
+      "admin@institution.edu.mx",
+      "admin",
+      Guid.NewGuid(),
+      CancellationToken.None));
+
+    Assert.False(userDataStore.UserWithRoleAdded);
+  }
+
+  [Fact]
   public async Task ExecuteAsync_WhenAdministratorWasAlreadyProvisioned_ShouldThrowConflict()
   {
     var role = new Role("Administrator", "Administrador institucional");
