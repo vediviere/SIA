@@ -48,7 +48,8 @@ jobs:
         run: dotnet restore "$SOLUTION"
 
       - name: Build
-        run: dotnet build "$SOLUTION" --configuration Release --no-restore
+        # DoD: sin advertencias nuevas. Hoy la solución compila con 0 advertencias en Release.
+        run: dotnet build "$SOLUTION" --configuration Release --no-restore -warnaserror
 
       - name: Pruebas
         run: >-
