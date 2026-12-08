@@ -47,6 +47,19 @@ public sealed class PersonReferenceConfiguration : IEntityTypeConfiguration<Pers
     }
 }
 
+public sealed class PersonAccountReferenceConfiguration : IEntityTypeConfiguration<PersonAccountReference>
+{
+    public void Configure(EntityTypeBuilder<PersonAccountReference> builder)
+    {
+        builder.ConfigureReference("PersonAccountReferences", "PersonId");
+
+        builder.Property(account => account.UserId).IsRequired();
+
+        // Cada consulta de documentos resuelve la persona a partir del usuario del token.
+        builder.HasIndex(account => new { account.TenantId, account.UserId });
+    }
+}
+
 public sealed class TeacherReferenceConfiguration : IEntityTypeConfiguration<TeacherReference>
 {
     public void Configure(EntityTypeBuilder<TeacherReference> builder)
