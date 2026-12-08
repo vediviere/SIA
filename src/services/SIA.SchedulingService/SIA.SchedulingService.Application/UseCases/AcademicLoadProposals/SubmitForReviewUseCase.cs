@@ -1,4 +1,4 @@
-using ContractProposalStatus = SIA.SchedulingService.Contracts.Enums.ProposalStatus;
+﻿using ContractProposalStatus = SIA.SchedulingService.Contracts.Enums.ProposalStatus;
 using DomainProposalStatus = SIA.SchedulingService.Domain.Enums.ProposalStatus;
 using SIA.SchedulingService.Application.Common.Exceptions.AcademicLoadProposal;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoadProposals;
@@ -27,10 +27,7 @@ public sealed class SubmitForReviewUseCase
     {
       throw new ProposalNotFoundException(proposalId);
     }
-
     await _validator.EnsureEditableAsync(tenantId, proposalId, proposal.AcademicPeriodId, cancellationToken);
-
-
 
     var hasAcademicLoads = await _dataStore.HasAcademicLoadsAsync(tenantId, proposalId, cancellationToken);
 
@@ -39,12 +36,15 @@ public sealed class SubmitForReviewUseCase
       throw new ProposalNotValidForSubmissionException(proposalId);
     }
 
-
+    var hasInvalidActiveAcademicLoads = await _dataStore.HasInvalidActiveAcademicLoadsAsync(tenantId, proposalId, cancellationToken);
+    if (hasInvalidActiveAcademicLoads)
+    {
+         throw new ProposalClassHoursAndSupportHoursCeroException(proposalId);
+    }
 
     proposal.SubmitForReview();
 
     var proposalStatus = MapToContractStatus(proposal.ProposalStatus);
-
     var integrationEvent = new ProposalSubmittedForReviewIntegrationEvent
     {
       EventId = Guid.NewGuid(),
