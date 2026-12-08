@@ -1,4 +1,4 @@
-using SIA.SchedulingService.Application.Common.Exceptions.AcademicLoadProposal;
+﻿using SIA.SchedulingService.Application.Common.Exceptions.AcademicLoadProposal;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoadProposals;
 using SIA.SchedulingService.Application.UseCases.AcademicLoadProposals;
 using SIA.SchedulingService.Contracts.Enums;
@@ -85,6 +85,27 @@ public sealed class SubmitForReviewUseCaseTests
     Assert.Null(dataStore.SubmittedIntegrationEvent);
   }
 
+  [Fact]
+  public async Task ExecuteAsync_WhenProposalHasActiveAcademicLoadWithZeroClassAndSupportHours_ShouldThrowAndKeepProposalUntouched()
+  {
+      var tenantId = Guid.NewGuid();
+      var academicPeriodId = Guid.NewGuid();
+
+      var proposal = CreateSampleProposal(tenantId, academicPeriodId, DomainProposalStatus.Draft);
+      var dataStore = new FakeProposalDataStore(proposal)
+      {
+          HasAcademicLoadsResult = true,
+          HasInvalidActiveAcademicLoadsResult = true
+      };
+      var validator = new ProposalValidator(dataStore);
+      var useCase = new SubmitForReviewUseCase(dataStore, validator);
+      await Assert.ThrowsAsync<ProposalNotValidForSubmissionException>(() =>useCase.ExecuteAsync(tenantId, proposal.Id, Guid.NewGuid(), CancellationToken.None));
+         
+      Assert.Equal(DomainProposalStatus.Draft, proposal.ProposalStatus);
+      Assert.Equal(0, proposal.ReviewVersion);
+      Assert.Null(dataStore.SubmittedProposal);
+      Assert.Null(dataStore.SubmittedIntegrationEvent);
+  }
   [Fact]
   public async Task ExecuteAsync_WhenProposalHasNoAcademicLoads_ShouldThrowProposalNotValidForSubmissionException()
   {

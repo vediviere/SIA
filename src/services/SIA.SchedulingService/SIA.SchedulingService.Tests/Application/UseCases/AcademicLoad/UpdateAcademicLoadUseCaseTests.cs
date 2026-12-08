@@ -1,4 +1,4 @@
-using SIA.SchedulingService.Application.Common.Exceptions;
+﻿using SIA.SchedulingService.Application.Common.Exceptions;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoadProposals;
 using SIA.SchedulingService.Application.UseCases.AcademicLoads;
 using SIA.SchedulingService.Contracts.Requests.AcademicLoad;
@@ -25,7 +25,9 @@ public sealed class UpdateAcademicLoadUseCaseTests
     {
       OfficialLetterNumber = "  OF-NEW-200  ",
       ProposedDate = DateTime.UtcNow,
-      AssignmentDate = DateTime.UtcNow
+      AssignmentDate = DateTime.UtcNow,
+      ClassHours = 10,
+      SupportHours = 10,
     };
 
     var response = await useCase.ExecuteAsync(tenantId, existingLoad.Id, request, correlationId, CancellationToken.None);
@@ -77,7 +79,9 @@ public sealed class UpdateAcademicLoadUseCaseTests
         {
             OfficialLetterNumber = "OF-NEW-200",
             ProposedDate = DateTime.UtcNow,
-            AssignmentDate = DateTime.UtcNow
+            AssignmentDate = DateTime.UtcNow,
+            ClassHours = 10,
+            SupportHours = 10
         };
 
         await Assert.ThrowsAsync<AcademicLoadNotFoundException>(() =>
@@ -103,7 +107,9 @@ public sealed class UpdateAcademicLoadUseCaseTests
     {
       OfficialLetterNumber = "OF-NEW-200",
       ProposedDate = DateTime.UtcNow,
-      AssignmentDate = DateTime.UtcNow
+      AssignmentDate = DateTime.UtcNow,
+      ClassHours = 10,
+      SupportHours = 10
     };
 
     await Assert.ThrowsAsync<AcademicLoadNotFoundException>(() =>
