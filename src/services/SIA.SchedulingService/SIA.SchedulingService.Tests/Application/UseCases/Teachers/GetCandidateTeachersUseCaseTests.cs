@@ -55,5 +55,8 @@ public sealed class GetCandidateTeachersUseCaseTests
 
         public Task<CandidateTeacherDto?> GetTeacherAsync(Guid tenantId, Guid teacherId, CancellationToken cancellationToken)
             => Task.FromResult(_candidates.FirstOrDefault(c => c.TeacherId == teacherId));
+
+        public Task<Guid?> GetCurrentTeacherIdAsync(CancellationToken cancellationToken)
+            => Task.FromResult<Guid?>(null);
     }
 }
