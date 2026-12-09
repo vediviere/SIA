@@ -1,4 +1,4 @@
-using SIA.SchedulingService.Application.Interfaces.DataStores;
+﻿using SIA.SchedulingService.Application.Interfaces.DataStores;
 using SIA.SchedulingService.Contracts.IntegrationEvents.AcademicLoadProposal;
 using SIA.SchedulingService.Domain.Entities;
 
@@ -17,6 +17,8 @@ public sealed class FakeProposalDataStore : IProposalDataStore
   public bool ExistsResult { get; set; }
   public bool HasAcademicLoadsResult { get; set; } = true;
   public bool DecisionProcessedResult { get; set; }
+
+  public bool HasInvalidActiveAcademicLoadsResult { get; set; }
 
   public Proposal? AddedProposal { get; private set; }
   public ProposalCreatedIntegrationEvent? AddedCreatedEvent { get; private set; }
@@ -48,7 +50,6 @@ public sealed class FakeProposalDataStore : IProposalDataStore
   {
     return Task.FromResult(ExistsResult);
   }
-
   public Task AddWithOutboxAsync(Proposal proposal, ProposalCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
   {
     AddedProposal = proposal;
@@ -56,10 +57,13 @@ public sealed class FakeProposalDataStore : IProposalDataStore
 
     return Task.CompletedTask;
   }
-
   public Task<bool> HasAcademicLoadsAsync(Guid tenantId, Guid proposalId, CancellationToken cancellationToken)
   {
     return Task.FromResult(HasAcademicLoadsResult);
+  }
+  public Task<bool> HasInvalidActiveAcademicLoadsAsync(Guid tenantId, Guid proposalId, CancellationToken cancellationToken)
+  {
+      return Task.FromResult(HasInvalidActiveAcademicLoadsResult);
   }
 
   public Task SubmitForReviewWithOutboxAsync(Proposal proposal, ProposalSubmittedForReviewIntegrationEvent integrationEvent, CancellationToken cancellationToken)

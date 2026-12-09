@@ -66,6 +66,40 @@ public sealed class ChangePasswordUseCaseTests
     }, Guid.NewGuid(), CancellationToken.None));
   }
 
+  [Fact]
+  public async Task ExecuteAsync_WhenNewPasswordViolatesPolicy_ShouldThrowBadRequestAndNotChange()
+  {
+    var user = CreateUser();
+    var dataStore = new FakeUserDataStore(user);
+    var useCase = new ChangePasswordUseCase(dataStore, new FakePasswordHasher());
+
+    await Assert.ThrowsAsync<InvalidPasswordException>(() => useCase.ExecuteAsync(user.Id, new ChangePasswordRequest
+    {
+      CurrentPassword = "Current123!",
+      NewPassword = "weak"
+    }, Guid.NewGuid(), CancellationToken.None));
+
+    Assert.Equal("HASHED:Current123!", user.PasswordHash);
+    Assert.False(dataStore.PasswordUpdated);
+  }
+
+  [Fact]
+  public async Task ExecuteAsync_WhenNewPasswordEqualsCurrent_ShouldThrowBadRequestAndNotChange()
+  {
+    var user = CreateUser();
+    var dataStore = new FakeUserDataStore(user);
+    var useCase = new ChangePasswordUseCase(dataStore, new FakePasswordHasher());
+
+    var exception = await Assert.ThrowsAsync<InvalidPasswordException>(() => useCase.ExecuteAsync(user.Id, new ChangePasswordRequest
+    {
+      CurrentPassword = "Current123!",
+      NewPassword = "Current123!"
+    }, Guid.NewGuid(), CancellationToken.None));
+
+    Assert.Contains("distinta de la actual", exception.Message);
+    Assert.False(dataStore.PasswordUpdated);
+  }
+
   private static User CreateUser() => new(Guid.NewGuid(), "user@institucion.edu.mx", "HASHED:Current123!");
 
   private sealed class FakePasswordHasher : IPasswordHasher

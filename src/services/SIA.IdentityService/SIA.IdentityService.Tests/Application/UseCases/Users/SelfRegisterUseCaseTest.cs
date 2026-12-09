@@ -61,6 +61,22 @@ public sealed class SelfRegisterUseCaseTest
     }, Guid.NewGuid(), CancellationToken.None));
   }
 
+  [Fact]
+  public async Task ExecuteAsync_WhenPasswordViolatesPolicy_ShouldThrowBadRequestAndNotCreate()
+  {
+    var userDataStore = new FakeUserDataStore();
+    var useCase = new SelfRegisterUseCase(userDataStore, new FakeTenantResolver(Guid.NewGuid()), new FakePasswordHasher());
+
+    await Assert.ThrowsAsync<InvalidPasswordException>(() => useCase.ExecuteAsync(new SelfRegisterRequest
+    {
+      InstituteCode = "INSTITUTION",
+      Email = "student@institution.edu.mx",
+      Password = "password"
+    }, Guid.NewGuid(), CancellationToken.None));
+
+    Assert.False(userDataStore.UserAdded);
+  }
+
   private sealed class FakeTenantResolver : ITenantResolver
   {
     private readonly Guid? _tenantId;

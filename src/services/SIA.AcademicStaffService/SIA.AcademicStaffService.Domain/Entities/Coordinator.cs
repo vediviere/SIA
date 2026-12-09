@@ -1,6 +1,8 @@
-﻿namespace SIA.AcademicStaffService.Domain.Entities;
+﻿using SIA.BuildingBlocks.Domain.Tenancy;
 
-public sealed class Coordinator
+namespace SIA.AcademicStaffService.Domain.Entities;
+
+public sealed class Coordinator : ITenantOwned
 {
     private Coordinator()
     {

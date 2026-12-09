@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SIA.BuildingBlocks.Messaging.Outbox;
 using OutboxMessage = SIA.BuildingBlocks.Messaging.Outbox.OutboxMessage;
@@ -48,6 +48,11 @@ public sealed class ProposalDataStore : IProposalDataStore
   public Task<bool> HasAcademicLoadsAsync(Guid tenantId, Guid proposalId, CancellationToken cancellationToken)
   {
     return _dbContext.AcademicLoad.AnyAsync(load => load.TenantId == tenantId && load.ProposalId == proposalId && load.Status,cancellationToken);
+  }
+
+  public async Task<bool> HasInvalidActiveAcademicLoadsAsync(Guid tenantId, Guid proposalId, CancellationToken cancellationToken)
+  {
+     return await _dbContext.AcademicLoad.AnyAsync(load => load.TenantId == tenantId && load.ProposalId == proposalId && load.Status && load.ClassHours == 0 && load.SupportHours == 0, cancellationToken);
   }
   public async Task SubmitForReviewWithOutboxAsync(Proposal proposal,ProposalSubmittedForReviewIntegrationEvent integrationEvent,CancellationToken cancellationToken)
   {

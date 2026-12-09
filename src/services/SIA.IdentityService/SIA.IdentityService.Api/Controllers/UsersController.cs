@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.JsonWebTokens;
+using SIA.BuildingBlocks.WebApi.Correlation;
 using SIA.IdentityService.Application.UseCases.Users;
 using SIA.IdentityService.Contracts.Enums;
 using SIA.IdentityService.Contracts.Requests.Users;
@@ -23,8 +24,10 @@ public sealed class UsersController : ControllerBase
   private readonly RevokeRoleUseCase _revokeRoleUseCase;
   private readonly ChangeUserStatusUseCase _changeUserStatusUseCase;
   private readonly SelfRegisterUseCase _selfRegisterUseCase;
+  private readonly LinkStaffProfileUseCase _linkStaffProfileUseCase;
+  private readonly UnlinkStaffProfileUseCase _unlinkStaffProfileUseCase;
 
-  public UsersController(SetInitialPasswordUseCase setInitialPasswordUseCase, LoginUseCase loginUseCase, RefreshUseCase refreshUseCase, LogoutUseCase logoutUseCase, ChangePasswordUseCase changePasswordUseCase, CreateStaffUserUseCase createStaffUserUseCase, AssignRoleUseCase assignRoleUseCase, RevokeRoleUseCase revokeRoleUseCase, ChangeUserStatusUseCase changeUserStatusUseCase, SelfRegisterUseCase selfRegisterUseCase)
+  public UsersController(SetInitialPasswordUseCase setInitialPasswordUseCase, LoginUseCase loginUseCase, RefreshUseCase refreshUseCase, LogoutUseCase logoutUseCase, ChangePasswordUseCase changePasswordUseCase, CreateStaffUserUseCase createStaffUserUseCase, AssignRoleUseCase assignRoleUseCase, RevokeRoleUseCase revokeRoleUseCase, ChangeUserStatusUseCase changeUserStatusUseCase, SelfRegisterUseCase selfRegisterUseCase, LinkStaffProfileUseCase linkStaffProfileUseCase, UnlinkStaffProfileUseCase unlinkStaffProfileUseCase)
   {
     _setInitialPasswordUseCase = setInitialPasswordUseCase;
     _loginUseCase = loginUseCase;
@@ -36,6 +39,8 @@ public sealed class UsersController : ControllerBase
     _revokeRoleUseCase = revokeRoleUseCase;
     _changeUserStatusUseCase = changeUserStatusUseCase;
     _selfRegisterUseCase = selfRegisterUseCase;
+    _linkStaffProfileUseCase = linkStaffProfileUseCase;
+    _unlinkStaffProfileUseCase = unlinkStaffProfileUseCase;
   }
 
   [AllowAnonymous]
@@ -85,7 +90,7 @@ public sealed class UsersController : ControllerBase
   [ProducesResponseType(StatusCodes.Status401Unauthorized)]
   public async Task<ActionResult<LoginResponse>> Refresh([FromBody] RefreshRequest request, CancellationToken cancellationToken)
   {
-    var response = await _refreshUseCase.ExecuteAsync(request, cancellationToken);
+    var response = await _refreshUseCase.ExecuteAsync(request, Guid.NewGuid(), cancellationToken);
 
     return Ok(response);
   }
@@ -195,6 +200,40 @@ public sealed class UsersController : ControllerBase
   public async Task<IActionResult> Deactivate(Guid userId, CancellationToken cancellationToken)
   {
     await ChangeStatus(userId, UserStatus.Inactive, cancellationToken);
+
+    return NoContent();
+  }
+
+  [Authorize(Policy = "Users.Manage")]
+  [HttpPut("{userId:guid}/staff-profile")]
+  [ProducesResponseType(typeof(LinkStaffProfileResponse), StatusCodes.Status200OK)]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+  [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+  [ProducesResponseType(StatusCodes.Status403Forbidden)]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+  public async Task<ActionResult<LinkStaffProfileResponse>> LinkStaffProfile(Guid userId, [FromBody] LinkStaffProfileRequest request, CancellationToken cancellationToken)
+  {
+    var response = await _linkStaffProfileUseCase.ExecuteAsync(userId, request, GetTenantId(), HttpContext.GetCorrelationId(), cancellationToken);
+
+    return Ok(response);
+  }
+
+  [Authorize(Policy = "Users.Manage")]
+  [HttpDelete("{userId:guid}/staff-profile/{personId:guid}")]
+  [ProducesResponseType(StatusCodes.Status204NoContent)]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+  [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+  [ProducesResponseType(StatusCodes.Status403Forbidden)]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+  [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+  public async Task<IActionResult> UnlinkStaffProfile(Guid userId, Guid personId, CancellationToken cancellationToken)
+  {
+    await _unlinkStaffProfileUseCase.ExecuteAsync(userId, personId, GetTenantId(), HttpContext.GetCorrelationId(), cancellationToken);
 
     return NoContent();
   }

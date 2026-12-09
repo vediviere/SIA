@@ -1,4 +1,5 @@
 using SIA.IdentityService.Application.Common.Exceptions;
+using SIA.IdentityService.Application.Common.Security;
 using SIA.IdentityService.Application.Interfaces.DataStores;
 using SIA.IdentityService.Application.Interfaces.Security;
 using SIA.IdentityService.Contracts.Enums;
@@ -53,6 +54,8 @@ public sealed class CreateStaffUserUseCase
     {
       throw new ArgumentException("El rol no es válido.", nameof(request.RoleCode));
     }
+
+    PasswordPolicy.EnsureIsValid(request.TemporaryPassword, nameof(request.TemporaryPassword));
 
     var normalizedEmail = request.Email.Trim().ToLowerInvariant();
 

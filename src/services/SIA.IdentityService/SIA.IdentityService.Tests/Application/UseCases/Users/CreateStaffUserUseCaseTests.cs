@@ -80,6 +80,23 @@ public sealed class CreateStaffUserUseCaseTests
     }, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
   }
 
+  [Fact]
+  public async Task ExecuteAsync_WhenTemporaryPasswordViolatesPolicy_ShouldThrowBadRequestAndNotCreate()
+  {
+    var userDataStore = new FakeUserDataStore();
+    var role = new Role(RoleCode.Teacher.ToString(), "Docente");
+    var useCase = new CreateStaffUserUseCase(userDataStore, new FakeRoleDataStore(role), new FakePasswordHasher());
+
+    await Assert.ThrowsAsync<InvalidPasswordException>(() => useCase.ExecuteAsync(new CreateStaffUserRequest
+    {
+      Email = "teacher@institution.edu.mx",
+      TemporaryPassword = "temporal1",
+      RoleCode = RoleCode.Teacher
+    }, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
+
+    Assert.False(userDataStore.UserWithRoleAdded);
+  }
+
   private sealed class FakeRoleDataStore : IRoleDataStore
   {
     private readonly Role? _role;

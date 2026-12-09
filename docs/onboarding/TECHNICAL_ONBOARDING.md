@@ -410,6 +410,8 @@ dotnet test ruta/al/proyecto/SIA.NombreService.Tests.csproj
 
 Una tarea que incluya criterios de pruebas no debe considerarse terminada únicamente porque el proyecto compile.
 
+Cada Pull Request hacia `develop` ejecuta el pipeline de CI (restore, build y `dotnet test` de la solución completa). Las pruebas no necesitan SQL Server, RabbitMQ ni Docker. Detalles y qué hacer si falla: [`deploy/pipelines/README.md`](../../deploy/pipelines/README.md).
+
 ---
 
 # 14. Ejecutar una API
@@ -624,6 +626,16 @@ Ejemplo:
 ```bash
 git checkout -b feature/SIA-XX-descripcion
 ```
+
+## Formato de archivos
+
+El repositorio incluye `.editorconfig` y `.gitattributes`. Visual Studio, Rider y VS Code los aplican automáticamente:
+
+* C#: 4 espacios, UTF-8 con BOM y namespaces file-scoped en archivos nuevos.
+* XML, JSON, YAML y archivos de proyecto: 2 espacios.
+* El repositorio guarda los archivos con fin de línea LF; cada sistema hace checkout con su propio formato.
+
+No se reformatea en masa el código existente. Al editar un archivo, solo se ajustan las líneas que cambian, para que el diff refleje únicamente el trabajo de la tarea.
 
 ---
 
@@ -861,6 +873,7 @@ Comprobar:
 7. Las migraciones necesarias están incluidas.
 8. Los contratos afectados fueron revisados.
 9. La tarea Jira sigue representando el trabajo realmente realizado.
+10. `dotnet test SIA.Platform.slnx` pasa completo, no solo el proyecto tocado: es lo mismo que ejecuta CI.
 
 ---
 

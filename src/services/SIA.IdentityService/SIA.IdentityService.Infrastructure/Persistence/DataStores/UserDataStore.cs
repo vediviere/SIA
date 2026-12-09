@@ -145,7 +145,7 @@ public sealed class UserDataStore : IUserDataStore
 
     foreach (var refreshToken in refreshTokens)
     {
-      refreshToken.Revoke();
+      refreshToken.Revoke(RefreshTokenRevocationReason.AccountChanged);
     }
   }
 }

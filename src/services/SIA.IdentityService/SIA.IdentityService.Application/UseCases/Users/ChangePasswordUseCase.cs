@@ -1,4 +1,5 @@
 using SIA.IdentityService.Application.Common.Exceptions;
+using SIA.IdentityService.Application.Common.Security;
 using SIA.IdentityService.Application.Interfaces.DataStores;
 using SIA.IdentityService.Application.Interfaces.Security;
 using SIA.IdentityService.Contracts.IntegrationEvents.Users;
@@ -25,10 +26,16 @@ public sealed class ChangePasswordUseCase
     if (string.IsNullOrWhiteSpace(request.NewPassword)) throw new ArgumentException("La nueva contraseña es obligatoria.", nameof(request.NewPassword));
     if (correlationId == Guid.Empty) throw new ArgumentException("El identificador de correlación es obligatorio.", nameof(correlationId));
 
+    PasswordPolicy.EnsureIsValid(request.NewPassword, nameof(request.NewPassword));
+
     var user = await _userDataStore.GetUserByIdAsync(userId, cancellationToken);
 
     if (user is null || user.Status != UserStatus.Active || !_passwordHasher.Verify(user.PasswordHash, request.CurrentPassword))
       throw new InvalidCredentialsException();
+
+    // CurrentPassword ya se verificó contra el hash, así que compararlas equivale a compararla con la actual.
+    if (string.Equals(request.NewPassword, request.CurrentPassword, StringComparison.Ordinal))
+      throw new InvalidPasswordException("La nueva contraseña debe ser distinta de la actual.", nameof(request.NewPassword));
 
     var passwordHash = _passwordHasher.Hash(request.NewPassword);
     user.ChangePassword(passwordHash);

@@ -6,6 +6,8 @@ using SIA.SchedulingService.Application.UseCases.AcademicLoads;
 using SIA.SchedulingService.Contracts.Requests.AcademicLoad;
 using SIA.SchedulingService.Contracts.Responses.AcademicLoad;
 
+using SIA.SchedulingService.Application.Interfaces.ExternalServices;
+
 namespace SIA.SchedulingService.Api.Controllers;
 
 [Authorize]
@@ -18,6 +20,8 @@ public sealed class AcademicLoadController : ControllerBase
     private readonly DeactivateAcademicLoadUseCase _deactivateAcademicLoadUseCase;
     private readonly ActivateAcademicLoadUseCase _activateAcademicLoadUseCase;
     private readonly GetAcademicLoadByIdUseCase _getAcademicLoadByIdUseCase;
+    private readonly GetApprovedByTeacherUseCase _getApprovedByTeacherUseCase;
+    private readonly IAcademicStaffServiceClient _academicStaffServiceClient;
     private readonly ITenantContext _tenantContext;
 
 
@@ -27,6 +31,9 @@ public sealed class AcademicLoadController : ControllerBase
         DeactivateAcademicLoadUseCase deactivateAcademicLoadUseCase,
         ActivateAcademicLoadUseCase activateAcademicLoadUseCase,
         GetAcademicLoadByIdUseCase getAcademicLoadByIdUseCase,
+        GetApprovedByTeacherUseCase getApprovedByTeacherUseCase,
+        IAcademicStaffServiceClient academicStaffServiceClient,
+
         ITenantContext tenantContext)
     {
         _createAcademicLoadUseCase = createAcademicLoadUseCase;
@@ -34,6 +41,8 @@ public sealed class AcademicLoadController : ControllerBase
         _deactivateAcademicLoadUseCase = deactivateAcademicLoadUseCase;
         _activateAcademicLoadUseCase = activateAcademicLoadUseCase;
         _getAcademicLoadByIdUseCase = getAcademicLoadByIdUseCase;
+        _getApprovedByTeacherUseCase = getApprovedByTeacherUseCase;
+        _academicStaffServiceClient = academicStaffServiceClient;
         _tenantContext = tenantContext;
     }
 
@@ -101,6 +110,23 @@ public sealed class AcademicLoadController : ControllerBase
         var response = await _getAcademicLoadByIdUseCase.ExecuteAsync(tenantId, id, cancellationToken);
         return Ok(response);
     }
+
+    [HttpGet("Approved/Me/{academicPeriodId:guid}")]
+    [ProducesResponseType(typeof(IReadOnlyCollection<ApprovedByTeacherDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApprovedByTeacherDto>> GetApprovedByTeacherAsync(Guid academicPeriodId, CancellationToken cancellationToken)
+    {
+        var teacherId = await _academicStaffServiceClient.GetCurrentTeacherIdAsync(cancellationToken);
+        if (teacherId is null)
+        {
+            return NotFound();
+        }
+        var tenantId = _tenantContext.TenantId;
+        var correlationId = ResolveCorrelationId();
+        Response.Headers.Append("X-Correlation-Id", correlationId.ToString());
+        var response = await _getApprovedByTeacherUseCase.ExecuteloadAsync(tenantId, teacherId.Value, academicPeriodId, cancellationToken);
+        return Ok(response);
+    }
+
     private Guid ResolveCorrelationId()
     {
         const string headerName = "X-Correlation-Id";

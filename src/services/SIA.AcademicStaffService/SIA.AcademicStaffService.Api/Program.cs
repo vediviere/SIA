@@ -3,13 +3,16 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Microsoft.AspNetCore.Authorization;
 using SIA.AcademicStaffService.Api.Security;
+using SIA.AcademicStaffService.Api.Security.ServiceKeys;
 using SIA.AcademicStaffService.Application.Interfaces;
 using SIA.AcademicStaffService.Application.Interfaces.DataStores;
 using SIA.AcademicStaffService.Application.Interfaces.Queries;
 using SIA.AcademicStaffService.Application.UseCases.Coordinators;
 using SIA.AcademicStaffService.Application.UseCases.DivisionHeads;
 using SIA.AcademicStaffService.Application.UseCases.Persons;
+using SIA.AcademicStaffService.Application.UseCases.StaffProfiles;
 using SIA.AcademicStaffService.Application.UseCases.Teachers;
 using SIA.AcademicStaffService.Application.UseCases.TeacherCompetencies;
 using SIA.AcademicStaffService.Contracts.IntegrationEvents;
@@ -21,8 +24,10 @@ using SIA.AcademicStaffService.Contracts.IntegrationEvents.TeacherCompetency;
 using SIA.AcademicStaffService.Infrastructure.Persistence.Contexts;
 using SIA.AcademicStaffService.Infrastructure.Persistence.DataStores;
 using SIA.AcademicStaffService.Infrastructure.Persistence.Queries;
+using SIA.BuildingBlocks.Infrastructure.Tenancy;
 using SIA.BuildingBlocks.Messaging.Outbox;
 using SIA.BuildingBlocks.WebApi.ExceptionHandling;
+using SIA.BuildingBlocks.WebApi.Tenancy;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,7 +58,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-builder.Services.AddAuthorization();
+var serviceKeyOptions = new ServiceKeyOptions();
+builder.Configuration.GetSection(ServiceKeyOptions.SectionName).Bind(serviceKeyOptions);
+serviceKeyOptions.GetActiveKeys();
+
+builder.Services.AddSingleton(serviceKeyOptions);
+builder.Services.AddSingleton<IAuthorizationHandler, IdentityServiceKeyHandler>();
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AuthorizationPolicies.UsersManage, policy => policy.RequireClaim("permission", "Users.Manage"));
+    options.AddPolicy(AuthorizationPolicies.IdentityServiceKey, policy => policy
+        .RequireAuthenticatedUser()
+        .AddRequirements(new IdentityServiceKeyRequirement()));
+});
 
 builder.Services.AddOpenApi(options =>
 {
@@ -89,6 +107,9 @@ builder.Services.AddDbContext<AcademicStaffDbContext>(options =>
     {
         sqlOptions.EnableRetryOnFailure();
     });
+
+    // Guarda de escritura del filtro de tenant (ADR-03).
+    options.AddInterceptors(new TenantWriteGuardInterceptor());
 });
 
 builder.Services.AddMassTransit(configurator =>
@@ -141,6 +162,8 @@ builder.Services.AddSingleton(new OutboxEventRegistry()
     .Register<PersonUpdatedIntegrationEvent>(AcademicStaffIntegrationEventTypes.PersonUpdatedV1)
     .Register<PersonActivatedIntegrationEvent>(AcademicStaffIntegrationEventTypes.PersonActivatedV1)
     .Register<PersonDeactivatedIntegrationEvent>(AcademicStaffIntegrationEventTypes.PersonDeactivatedV1)
+    .Register<PersonAccountLinkedIntegrationEvent>(AcademicStaffIntegrationEventTypes.PersonAccountLinkedV1)
+    .Register<PersonAccountUnlinkedIntegrationEvent>(AcademicStaffIntegrationEventTypes.PersonAccountUnlinkedV1)
     .Register<TeacherCompetencyCreatedIntegrationEvent>("AcademicStaff.TeacherCompetency.Created.v1")
     .Register<TeacherCompetencyUpdatedIntegrationEvent>("AcademicStaff.TeacherCompetency.Updated.v1")
     .Register<TeacherCompetencyActivatedIntegrationEvent>("AcademicStaff.TeacherCompetency.Activated.v1")
@@ -165,10 +188,14 @@ builder.Services.AddScoped<DeactivateDivisionHeadUseCase>();
 
 builder.Services.AddScoped<IPersonDataStore, PersonDataStore>();
 builder.Services.AddScoped<IPersonQueries, PersonQueries>();
+builder.Services.AddScoped<IStaffProfileQueries, StaffProfileQueries>();
+builder.Services.AddScoped<GetCurrentStaffProfileUseCase>();
 builder.Services.AddScoped<CreatePersonUseCase>();
 builder.Services.AddScoped<UpdatePersonUseCase>();
 builder.Services.AddScoped<ActivatePersonUseCase>();
 builder.Services.AddScoped<DeactivatePersonUseCase>();
+builder.Services.AddScoped<LinkAccountUseCase>();
+builder.Services.AddScoped<UnlinkAccountUseCase>();
 
 builder.Services.AddScoped<ICoordinatorDataStore, CoordinatorDataStore>();
 builder.Services.AddScoped<ICoordinatorQueries, CoordinatorQueries>();
@@ -183,7 +210,7 @@ builder.Services.AddScoped<ActivateTeacherCompetencyUseCase>();
 builder.Services.AddScoped<DeactivateTeacherCompetencyUseCase>();
 
 builder.Services.AddSiaExceptionHandling();
-builder.Services.AddHttpContextAccessor();
+builder.Services.AddSiaCurrentTenant();
 builder.Services.AddScoped<ITenantContext, TenantContext>();
 
 var app = builder.Build();

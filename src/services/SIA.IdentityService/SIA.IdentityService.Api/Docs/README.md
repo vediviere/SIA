@@ -161,8 +161,18 @@ Mantiene información como:
 * Fecha de creación.
 * Fecha de expiración.
 * Fecha de revocación.
+* Familia (`FamilyId`): la sesión que inicia en el login; los tokens rotados la heredan.
+* Token que lo reemplazó (`ReplacedByTokenId`) y motivo de revocación (`Rotated`, `Logout`, `AccountChanged`, `ReuseDetected`).
 
 Los refresh tokens forman parte de la infraestructura de autenticación administrada por `IdentityService`.
+
+#### Rotación y detección de reutilización (IDENT-20)
+
+* Cada refresh token sirve una sola vez: al usarlo se emite uno nuevo de la misma familia y el anterior queda como `Rotated`.
+* Presentar de nuevo un token `Rotated` se trata como reutilización: se revocan todos los tokens activos de su familia (`ReuseDetected`) y se registra `RefreshTokenReuseDetected` en `AuditLog` con la familia y los tokens revocados, nunca el token ni su hash.
+* El cliente recibe el mismo `401` que con cualquier token inválido, para no revelar la detección.
+* Un token revocado por logout o por cambio de cuenta, o expirado, solo es inválido: no dispara la revocación de la familia.
+* Dos renovaciones simultáneas con el mismo token: `RevokedAtUtc` es token de concurrencia, así que solo una rota y la otra recibe `401` sin revocar la familia. Si después se reintenta con ese token, ya cuenta como reutilización; el cliente debe serializar sus renovaciones.
 
 ## Información técnica persistida
 
@@ -258,6 +268,96 @@ Por lo tanto:
 * Revocar el rol `Teacher` no elimina el perfil docente.
 * Los datos profesionales, laborales y académicos del personal no pertenecen a `IdentityService`.
 
+
+#### Vínculo técnico con el perfil académico
+
+`IdentityService` inicia la vinculación y la desvinculación, pero no es propietario de la relación ni la persiste en su base de datos.
+
+La decisión está registrada en `docs/architecture/ADR-02-staff-account-link.md`. El lado de `IdentityService` (pasos 5 y 6 del PLAN-11) está implementado; el flujo completo requiere que `AcademicStaffService` valide el correo y `X-Service-Key` (pasos 2 y 3), por lo que debe desplegarse después de ellos.
+
+##### Contratos públicos
+
+Ambos exigen la política `Users.Manage`. `TenantId` se obtiene del token.
+
+```http
+PUT /api/users/{userId}/staff-profile
+
+{
+  "personId": "00000000-0000-0000-0000-000000000000"
+}
+```
+
+Responde `200 OK` con `userId`, `personId` y `linked`.
+
+```http
+DELETE /api/users/{userId}/staff-profile/{personId}
+```
+
+Responde `204 No Content`. `personId` va en la ruta porque `IdentityService` no lo conserva.
+
+##### Validaciones
+
+Al vincular:
+
+* La cuenta existe y pertenece al tenant del administrador.
+* La cuenta está en estado `Active`; se rechazan las bloqueadas o inactivas.
+* La cuenta tiene asignado al menos uno de los roles `Teacher`, `Coordinator` o `DivisionHead`.
+* `PersonId` es un identificador válido.
+
+Al desvincular solo se exige que la cuenta exista y pertenezca al tenant, para poder retirar vínculos de cuentas bloqueadas o sin roles.
+
+##### Llamada a AcademicStaffService
+
+```http
+PUT /api/internal/persons/{personId}/account-link
+DELETE /api/internal/persons/{personId}/account-link/{userId}
+```
+
+La llamada envía el token del administrador, `X-Service-Key` y `X-Correlation-Id`.
+
+Al vincular, el cuerpo de la llamada interna incluye la cuenta y su correo:
+
+```json
+{
+  "userId": "00000000-0000-0000-0000-000000000000",
+  "email": "persona@institucion.edu"
+}
+```
+
+El correo de la cuenta debe coincidir con el correo institucional de la persona. `AcademicStaffService` hace la comparación, sin distinguir mayúsculas ni espacios en los extremos, y responde `409` si no coincide, incluso al repetir un vínculo existente. El correo no se registra en logs.
+
+La llamada tiene un timeout de 5 segundos y no se reintenta automáticamente. Tras un `503` por timeout el cambio pudo haberse aplicado; reintentar es seguro porque ambas operaciones son idempotentes.
+
+`X-Correlation-Id` se toma de la solicitud del administrador o se genera si falta o no es válido (`CorrelationIdMiddleware` de `SIA.BuildingBlocks.WebApi`), se reenvía a `AcademicStaffService` y se devuelve en la respuesta. Si `ServiceKey` no está configurada, la llamada se envía sin la clave, `AcademicStaffService` responde `403` e `IdentityService` responde `502`.
+
+Configuración:
+
+* `Services:AcademicStaffService:BaseUrl`.
+* `Services:AcademicStaffService:ServiceKey`: secreto; se define en User Secrets, variables de entorno o Key Vault.
+
+##### Respuestas de error
+
+| Estado | Caso |
+|---|---|
+| `400` | Identificadores no válidos |
+| `401` / `403` | El administrador no está autenticado o no tiene el permiso |
+| `404` | La cuenta o la persona no existen en el tenant. Un `404` de `AcademicStaffService` se propaga como `404` |
+| `409` | Cuenta no activa o sin rol de personal. Un `409` de `AcademicStaffService`, incluido el correo que no coincide, se propaga como `409` |
+| `502` | `AcademicStaffService` responde `400`, `401`, `403`, `5xx`, un estado no previsto o un `200` con cuerpo inválido; se registra un error |
+| `503` | Timeout o `AcademicStaffService` inalcanzable |
+
+`IdentityService` no conserva `PersonId`, `TeacherId`, `CoordinatorId` ni `DivisionHeadId` dentro de `User`.
+
+La relación persistida por `AcademicStaffService` mantiene:
+
+```text
+UserId != PersonId != TeacherId
+```
+
+Ambas operaciones son idempotentes. Repetir el mismo vínculo no crea registros adicionales y vincular cualquiera de los identificadores con otro extremo produce un conflicto.
+
+Bloquear una cuenta o revocar un rol no elimina el vínculo.
+
 ### SchoolControlService
 
 `SchoolControlService` es propietario de la información escolar del alumno.
@@ -334,6 +434,32 @@ Registro de cuenta
 La matrícula y su validación no pertenecen a `IdentityService`.
 
 El flujo completo de autoregistro y validación de alumno puede evolucionar independientemente de las responsabilidades ya establecidas en este documento.
+
+### Política de contraseñas (IDENT-19)
+
+Todos los flujos que crean o cambian una contraseña aplican la misma política, `Application/Common/Security/PasswordPolicy`. Decisión registrada en [DEC-004](../../../../../docs/decisions/DEC-004-politica-contrasenas-identity.md).
+
+| Regla | Valor |
+| --- | --- |
+| Longitud | de 8 a 128 caracteres |
+| Mayúscula | al menos una |
+| Minúscula | al menos una |
+| Dígito | al menos uno |
+| Símbolo | al menos uno (cualquier carácter que no sea letra, dígito, espacio ni carácter de control) |
+| Reutilización | en el cambio de contraseña y en la contraseña inicial, la nueva debe ser distinta de la actual o de la provisional |
+
+Flujos que la aplican:
+
+| Flujo | Campo |
+| --- | --- |
+| Autorregistro (`POST /api/users/register`) | `password` |
+| Contraseña inicial (`POST /api/users/initial-password`) | `newPassword` |
+| Cambio de contraseña (`PUT /api/users/password`) | `newPassword` |
+| Alta de personal | `temporaryPassword` |
+| Aprovisionamiento inicial al arrancar | `Provisioning:TemporaryPassword`: si no cumple, el servicio no arranca |
+
+* Una contraseña que no cumple produce `400` (`InvalidPasswordException : ArgumentException`). El mensaje lista todas las reglas incumplidas y **nunca** incluye la contraseña.
+* El inicio de sesión **no** aplica la política, para que las cuentas creadas antes de ella sigan entrando. La cambian en el siguiente cambio de contraseña.
 
 ## Cuenta sin roles
 

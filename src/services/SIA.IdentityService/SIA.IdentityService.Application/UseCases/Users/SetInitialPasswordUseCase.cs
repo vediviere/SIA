@@ -1,4 +1,5 @@
 using SIA.IdentityService.Application.Common.Exceptions;
+using SIA.IdentityService.Application.Common.Security;
 using SIA.IdentityService.Application.Interfaces.DataStores;
 using SIA.IdentityService.Application.Interfaces.Security;
 using SIA.IdentityService.Contracts.IntegrationEvents.Users;
@@ -40,6 +41,8 @@ public sealed class SetInitialPasswordUseCase
       throw new ArgumentException("El identificador de correlación es obligatorio.", nameof(correlationId));
     }
 
+    PasswordPolicy.EnsureIsValid(request.NewPassword, nameof(request.NewPassword));
+
     var user = await _userDataStore.GetUserByEmailAsync(request.Email, cancellationToken);
 
     if (user is null || user.Status != UserStatus.Active || !_passwordHasher.Verify(user.PasswordHash, request.TemporaryPassword))
@@ -50,6 +53,12 @@ public sealed class SetInitialPasswordUseCase
     if (!user.MustChangePassword)
     {
       throw new InitialPasswordException();
+    }
+
+    // TemporaryPassword ya se verificó contra el hash: la nueva no puede repetir la provisional.
+    if (string.Equals(request.NewPassword, request.TemporaryPassword, StringComparison.Ordinal))
+    {
+      throw new InvalidPasswordException("La nueva contraseña debe ser distinta de la provisional.", nameof(request.NewPassword));
     }
 
     var newPasswordHash = _passwordHasher.Hash(request.NewPassword);

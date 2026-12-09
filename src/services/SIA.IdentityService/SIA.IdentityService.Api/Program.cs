@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using SIA.BuildingBlocks.Messaging.Outbox;
+using SIA.BuildingBlocks.WebApi.Correlation;
 using SIA.BuildingBlocks.WebApi.ExceptionHandling;
 using SIA.IdentityService.Api.OpenApi;
 using SIA.IdentityService.Application.Interfaces.DataStores;
@@ -14,6 +15,8 @@ using SIA.IdentityService.Infrastructure.MessageBus;
 using SIA.IdentityService.Infrastructure.Security;
 using SIA.IdentityService.Application.Interfaces.Tenancy;
 using SIA.IdentityService.Infrastructure.Tenancy;
+using SIA.IdentityService.Application.Interfaces.ExternalServices;
+using SIA.IdentityService.Infrastructure.ExternalServices;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -51,6 +54,26 @@ builder.Services.AddHttpClient<ITenantResolver, TenantResolver>(client =>
   client.BaseAddress = new Uri(tenancyBaseUrl, UriKind.Absolute);
 });
 
+var academicStaffOptions = new AcademicStaffServiceOptions();
+builder.Configuration.GetSection(AcademicStaffServiceOptions.SectionName).Bind(academicStaffOptions);
+
+if (!Uri.TryCreate(academicStaffOptions.BaseUrl, UriKind.Absolute, out var academicStaffBaseUrl))
+{
+  throw new InvalidOperationException("No se configuró Services:AcademicStaffService:BaseUrl.");
+}
+
+builder.Services.AddSingleton(academicStaffOptions);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<BearerTokenPropagationHandler>();
+
+// Sin reintentos automáticos (ADR-02): un timeout responde 503 y el reintento queda en manos del cliente.
+builder.Services.AddHttpClient<IAcademicStaffClient, AcademicStaffClient>(client =>
+{
+  client.BaseAddress = academicStaffBaseUrl;
+  client.Timeout = AcademicStaffServiceOptions.Timeout;
+})
+  .AddHttpMessageHandler<BearerTokenPropagationHandler>();
+
 builder.Services.AddScoped<CreateStaffUserUseCase>();
 builder.Services.AddScoped<ProvisionInitialAdministratorUseCase>();
 builder.Services.AddScoped<SetInitialPasswordUseCase>();
@@ -62,6 +85,8 @@ builder.Services.AddScoped<RevokeRoleUseCase>();
 builder.Services.AddScoped<ChangeUserStatusUseCase>();
 builder.Services.AddScoped<ChangePasswordUseCase>();
 builder.Services.AddScoped<SelfRegisterUseCase>();
+builder.Services.AddScoped<LinkStaffProfileUseCase>();
+builder.Services.AddScoped<UnlinkStaffProfileUseCase>();
 
 var signingKey = builder.Configuration["Token:SigningKey"]
   ?? throw new InvalidOperationException("Token:SigningKey no está configurado.");
@@ -202,6 +227,7 @@ if (app.Environment.IsDevelopment())
   });
 }
 
+app.UseSiaCorrelationId();
 app.UseSiaExceptionHandling();
 app.UseHttpsRedirection();
 

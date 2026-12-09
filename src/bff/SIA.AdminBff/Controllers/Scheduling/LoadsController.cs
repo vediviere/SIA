@@ -38,6 +38,8 @@ public sealed class LoadsController : ControllerBase
             AcademicPeriodId = request.AcademicPeriodId,
             OfficialLetterNumber = request.OfficialLetterNumber,
             ProposedDate = request.ProposedDate,
+            ClassHours = request.ClassHours,
+            SupportHours = request.SupportHours,
             AssignmentDate = request.AssignmentDate
         };
 
