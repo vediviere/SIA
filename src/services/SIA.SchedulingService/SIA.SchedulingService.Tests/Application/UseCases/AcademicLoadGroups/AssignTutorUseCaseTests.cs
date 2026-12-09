@@ -16,7 +16,7 @@ public sealed class AssignTutorUseCaseTests
         var correlationId = Guid.NewGuid();
         var group = new Group(tenantId, Guid.NewGuid(), "Matutino", "A", 30);
         var academicLoad = new AcademicLoad(tenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
-            "OF-2026", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+            "OF-2026", DateTime.UtcNow, 10, 0, DateTime.UtcNow);
         var dataStore = new FakeAcademicLoadGroupDataStore(existsReturn: false);
         var groupDataStore = new FakeGroupDataStore(group);
         var academicLoadDataStore = new FakeAcademicLoadDataStore(academicLoad);
@@ -42,7 +42,7 @@ public sealed class AssignTutorUseCaseTests
         var tenantId = Guid.NewGuid();
         var group = new Group(tenantId, Guid.NewGuid(), "Matutino", "A", 30);
         var academicLoad = new AcademicLoad(tenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
-            "OF-2026", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+            "OF-2026", DateTime.UtcNow, 10, 0, DateTime.UtcNow);
         var dataStore = new FakeAcademicLoadGroupDataStore(existsReturn: true);
         var groupDataStore = new FakeGroupDataStore(group);
         var academicLoadDataStore = new FakeAcademicLoadDataStore(academicLoad);

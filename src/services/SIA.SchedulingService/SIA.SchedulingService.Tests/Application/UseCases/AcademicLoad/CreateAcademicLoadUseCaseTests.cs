@@ -1,4 +1,4 @@
-using SIA.SchedulingService.Application.Common.Exceptions.AcademicLoadProposal;
+﻿using SIA.SchedulingService.Application.Common.Exceptions.AcademicLoadProposal;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoadProposals;
 using SIA.SchedulingService.Application.UseCases.AcademicLoads;
 using SIA.SchedulingService.Contracts.Requests.AcademicLoad;
@@ -28,7 +28,7 @@ public sealed class CreateAcademicLoadUseCaseTests
       AcademicPeriodId = academicPeriodId,
       OfficialLetterNumber = "  OF-2026-001  ",
       ClassHours = 10,
-      SupportHours = 10,
+      SupportHours = 5,
       ProposedDate = DateTime.UtcNow,
       AssignmentDate = DateTime.UtcNow
     };
@@ -39,8 +39,8 @@ public sealed class CreateAcademicLoadUseCaseTests
     Assert.Equal(proposal.Id, response.ProposalId);
     Assert.Equal(academicPeriodId, response.AcademicPeriodId);
     Assert.Equal("OF-2026-001", response.OfficialLetterNumber);
-    Assert.Equal(0, response.ClassHours);
-    Assert.Equal(0, response.SupportHours);
+    Assert.Equal(10, response.ClassHours);
+    Assert.Equal(5, response.SupportHours);
     Assert.True(response.Status);
     Assert.Equal(correlationId, response.CorrelationId);
     Assert.NotNull(dataStore.AddedAcademicLoad);

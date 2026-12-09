@@ -16,7 +16,7 @@ public sealed class ReplaceTutorUseCaseTests
         var groupId = Guid.NewGuid();
         var oldAssignment = new AcademicLoadGroup(tenantId, Guid.NewGuid(), groupId);
         var newAcademicLoad = new AcademicLoad(tenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
-            "OF-NEW", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+            "OF-NEW", DateTime.UtcNow, 10, 0, DateTime.UtcNow);
         var dataStore = new FakeAcademicLoadGroupDataStore(assignmentReturn: oldAssignment);
         var academicLoadDataStore = new FakeAcademicLoadDataStore(newAcademicLoad);
         var useCase = new ReplaceTutorUseCase(dataStore, academicLoadDataStore);

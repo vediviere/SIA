@@ -1,4 +1,4 @@
-using SIA.SchedulingService.Application.Common.Exceptions;
+﻿using SIA.SchedulingService.Application.Common.Exceptions;
 using SIA.SchedulingService.Application.Common.Exceptions.TeachingSupportHours;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoads;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoadProposals;
@@ -20,7 +20,7 @@ public sealed class CreateTeachingSupportHoursUseCaseTests
     var correlationId = Guid.NewGuid();
 
     var proposal = new Proposal(tenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-    var academicLoad = new AcademicLoad(tenantId, proposal.Id, Guid.NewGuid(), Guid.NewGuid(), proposal.AcademicPeriodId, "OF-2026-001", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+    var academicLoad = new AcademicLoad(tenantId, proposal.Id, Guid.NewGuid(), Guid.NewGuid(), proposal.AcademicPeriodId, "OF-2026-001", DateTime.UtcNow, 5, 2, DateTime.UtcNow);
     var dataStore = new FakeTeachingSupportHoursDataStore();
     var academicLoadDataStore = new FakeAcademicLoadDataStore(academicLoad);
     var supportHoursQueries = new FakeTeachingSupportHoursQueries
@@ -60,7 +60,7 @@ public sealed class CreateTeachingSupportHoursUseCaseTests
     var tenantId = Guid.NewGuid();
     var activityId = Guid.NewGuid();
     var proposal = new Proposal(tenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-    var academicLoad = new AcademicLoad(tenantId, proposal.Id, Guid.NewGuid(), Guid.NewGuid(), proposal.AcademicPeriodId, "OF-2026-001", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+    var academicLoad = new AcademicLoad(tenantId, proposal.Id, Guid.NewGuid(), Guid.NewGuid(), proposal.AcademicPeriodId, "OF-2026-001", DateTime.UtcNow, 5, 3, DateTime.UtcNow);
 
     var dataStore = new FakeTeachingSupportHoursDataStore
     {
@@ -81,7 +81,7 @@ public sealed class CreateTeachingSupportHoursUseCaseTests
     await Assert.ThrowsAsync<DuplicateTeachingSupportHoursException>(() =>
       useCase.ExecuteAsync(tenantId, request, Guid.NewGuid(), CancellationToken.None));
 
-    Assert.Equal(0, academicLoad.SupportHours);
+    Assert.Equal(3, academicLoad.SupportHours);
     Assert.Null(dataStore.SavedAcademicLoad);
     Assert.Null(dataStore.AddedTeachingSupportHours);
     Assert.Null(dataStore.AddedCreatedEvent);
@@ -95,7 +95,7 @@ public sealed class CreateTeachingSupportHoursUseCaseTests
         var correlationId = Guid.NewGuid();
 
         var proposal = new Proposal(academicLoadTenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        var academicLoad = new AcademicLoad(academicLoadTenantId, proposal.Id, Guid.NewGuid(), Guid.NewGuid(), proposal.AcademicPeriodId, "OF-2026-001", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+        var academicLoad = new AcademicLoad(academicLoadTenantId, proposal.Id, Guid.NewGuid(), Guid.NewGuid(), proposal.AcademicPeriodId, "OF-2026-001", DateTime.UtcNow, 10, 5, DateTime.UtcNow);
 
         var dataStore = new FakeTeachingSupportHoursDataStore();
         var academicLoadDataStore = new FakeAcademicLoadDataStore();

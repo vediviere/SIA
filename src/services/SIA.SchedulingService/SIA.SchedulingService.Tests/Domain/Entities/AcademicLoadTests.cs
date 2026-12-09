@@ -85,14 +85,6 @@ public sealed class AcademicLoadTests
   }
 
   [Fact]
-  public void Constructor_ZeroClassHoursAndSupportHours_DoesNotThrow()
-  {
-      var academicLoad = new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "OF-2026-001", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
-      Assert.Equal(0, academicLoad.ClassHours);
-      Assert.Equal(0, academicLoad.SupportHours);
-  }
-
-  [Fact]
   public void Constructor_SupportHoursCero_DoesNotThrow()
   {
       var academicload =  new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Prueba-2026-001", DateTime.UtcNow, 8, 0, DateTime.UtcNow);
@@ -121,7 +113,7 @@ public sealed class AcademicLoadTests
 
     var academicLoad = new AcademicLoad(tenantId, proposalId, teacherId, divisionHeadId, academicPeriodId, "OF-2026-001", newProposedDate, 10, 5, newAssignmentDate);
 
-    academicLoad.Update("OF-2026-002", newProposedDate, newAssignmentDate);
+    academicLoad.Update("OF-2026-002", newProposedDate, newAssignmentDate, 10, 5);
 
     Assert.Equal(tenantId, academicLoad.TenantId);
     Assert.Equal(proposalId, academicLoad.ProposalId);
@@ -140,13 +132,13 @@ public sealed class AcademicLoadTests
   public void Update_EmptyOfficialLetterNumber_ThrowArgumentException()
   {
     var academicLoad = new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "OF-2026-001", DateTime.UtcNow, 10, 5, DateTime.UtcNow);
-    Assert.Throws<ArgumentException>(() => academicLoad.Update("", DateTime.UtcNow, DateTime.UtcNow));
+    Assert.Throws<ArgumentException>(() => academicLoad.Update("", DateTime.UtcNow, DateTime.UtcNow, 10, 5));
   }
 
   [Fact]
   public void SetClassHours_WithValidValue_ShouldUpdateTotal()
   {
-    var academicLoad = new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "OF-2026-001", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+    var academicLoad = new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "OF-2026-001", DateTime.UtcNow, 10, 5, DateTime.UtcNow);
 
     academicLoad.SetClassHours(20);
 
@@ -156,7 +148,7 @@ public sealed class AcademicLoadTests
   [Fact]
   public void SetClassHours_WithNegativeValue_ShouldThrow()
   {
-    var academicLoad = new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "OF-2026-001", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+    var academicLoad = new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "OF-2026-001", DateTime.UtcNow, 5, 3, DateTime.UtcNow);
 
     Assert.Throws<ArgumentOutOfRangeException>(
         () => academicLoad.SetClassHours(-1));
@@ -165,7 +157,7 @@ public sealed class AcademicLoadTests
   [Fact]
   public void SetSupportHours_WithValidValue_ShouldUpdateTotal()
   {
-    var academicLoad = new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "OF-2026-001", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+    var academicLoad = new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "OF-2026-001", DateTime.UtcNow, 4, 2, DateTime.UtcNow);
 
     academicLoad.SetSupportHours(8);
 
@@ -176,7 +168,7 @@ public sealed class AcademicLoadTests
   [Fact]
   public void SetSupportHours_WithNegativeValue_ShouldThrow()
   {
-    var academicLoad = new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "OF-2026-001", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+    var academicLoad = new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "OF-2026-001", DateTime.UtcNow, 8, 4, DateTime.UtcNow);
 
     Assert.Throws<ArgumentOutOfRangeException>(() => academicLoad.SetSupportHours(-1));
   }
