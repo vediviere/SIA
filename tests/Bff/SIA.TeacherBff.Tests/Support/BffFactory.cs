@@ -6,6 +6,7 @@ using Microsoft.VisualStudio.TestPlatform.TestHost;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using SIA.TeacherBff.Clients.Documents;
 
 namespace SIA.TeacherBff.Tests.Support;
 
@@ -25,20 +26,29 @@ public sealed class BffFactory : WebApplicationFactory<Program>
     builder.UseSetting("Services:AcademicService:BaseUrl", "https://academic.test/");
     builder.UseSetting("Services:AcademicStaffService:BaseUrl", "https://staff.test/");
     builder.UseSetting("Services:SchedulingService:BaseUrl", "https://scheduling.test/");
+    builder.UseSetting("Services:DocumentsService:BaseUrl", "https://documents.test/");
 
     builder.ConfigureServices(services =>
     {
       services.AddControllers().AddApplicationPart(typeof(ProbeController).Assembly);
+      services.AddHttpClient<IDocumentsClient, DocumentsClient>()
+        .ConfigurePrimaryHttpMessageHandler(() => new FakeDocumentsHandler(DocumentsService));
     });
   }
 
-  public string CreateToken(Guid tenantId)
+  public FakeDocumentsService DocumentsService { get; } = new();
+
+  public string CreateToken(Guid tenantId, params string[] roles)
   {
-    return CreateToken(
-    [
-      new Claim(JwtRegisteredClaimNames.Sub, "teacher-test-user"),
-      new Claim("tenant_id", tenantId.ToString())
-    ]);
+    var claims = new List<Claim>
+    {
+      new(JwtRegisteredClaimNames.Sub, "teacher-test-user"),
+      new("tenant_id", tenantId.ToString())
+    };
+
+    claims.AddRange(roles.Select(role => new Claim("role", role)));
+
+    return CreateToken(claims);
   }
 
   public string CreateTokenWithoutTenant()

@@ -5,6 +5,7 @@ public static class ServiceConfig
   public const string Academic = "AcademicService";
   public const string Staff = "AcademicStaffService";
   public const string Scheduling = "SchedulingService";
+  public const string Documents = "DocumentsService";
 
   public static Uri GetUrl(IConfiguration configuration, string name)
   {
