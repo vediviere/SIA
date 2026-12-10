@@ -1,6 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SIA.BuildingBlocks.Messaging.Inbox;
-using SIA.BuildingBlocks.Messaging.Outbox;
+using SIA.ReportingService.Domain.Entities;
 
 namespace SIA.ReportingService.Infrastructure.Persistence.Contexts;
 
@@ -10,6 +10,8 @@ public sealed class ReportingDbContext : DbContext
     {
     }
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
+    public DbSet<ApprovedAcademicLoad> ApprovedAcademicLoads => Set<ApprovedAcademicLoad>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

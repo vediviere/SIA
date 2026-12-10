@@ -1,4 +1,4 @@
-using MassTransit;
+﻿using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -91,16 +91,6 @@ builder.Services.AddAuthorization();
 builder.Services.AddHttpContextAccessor(); 
 
 builder.Services.AddTransient<BearerTokenPropagationHandler>(); 
-
-builder.Services.AddHttpClient<IAcademicStaffServiceClient, AcademicStaffServiceClient>(client =>
-{
-    var baseUrl = builder.Configuration["Services:AcademicStaffService"]
-        ?? throw new InvalidOperationException("No se configuró Services:AcademicStaffService.");
-
-    client.BaseAddress = new Uri(baseUrl);
-})
-.AddHttpMessageHandler<BearerTokenPropagationHandler>(); 
-
 
 // Configuración de base de datos
 builder.Services.AddDbContext<SchedulingDbContext>(options =>
@@ -287,13 +277,24 @@ builder.Services.AddScoped<IAcademicLoadGroupQueries, AcademicLoadGroupQueries>(
 
 
 // ExternalServices: AcademicStaffService
+//builder.Services.AddHttpClient<IAcademicStaffServiceClient, AcademicStaffServiceClient>(client =>
+//{
+//    var baseUrl = builder.Configuration["Services:AcademicStaffService"]
+//        ?? throw new InvalidOperationException("No se configuró Services:AcademicStaffService.");
+
+//    client.BaseAddress = new Uri(baseUrl);
+//});
+
+
 builder.Services.AddHttpClient<IAcademicStaffServiceClient, AcademicStaffServiceClient>(client =>
 {
     var baseUrl = builder.Configuration["Services:AcademicStaffService"]
         ?? throw new InvalidOperationException("No se configuró Services:AcademicStaffService.");
 
     client.BaseAddress = new Uri(baseUrl);
-});
+})
+.AddHttpMessageHandler<BearerTokenPropagationHandler>();
+
 
 builder.Services.AddScoped<GetCandidateTeachersUseCase>();
 builder.Services.AddScoped<ValidateTeacherEligibilityUseCase>();

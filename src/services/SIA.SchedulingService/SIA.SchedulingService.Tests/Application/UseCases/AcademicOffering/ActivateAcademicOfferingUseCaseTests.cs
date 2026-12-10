@@ -1,4 +1,4 @@
-using SIA.SchedulingService.Application.Common.Exceptions.AcademicOffering;
+﻿using SIA.SchedulingService.Application.Common.Exceptions.AcademicOffering;
 using SIA.SchedulingService.Application.UseCases.AcademicOfferings;
 using SIA.SchedulingService.Domain.Entities.Academics;
 using SIA.SchedulingService.Domain.Entities;
@@ -18,7 +18,7 @@ public sealed class ActivateAcademicOfferingUseCaseTests
     var correlationId = Guid.NewGuid();
 
     var proposal = new Proposal(tenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-    var academicLoad = new AcademicLoad(tenantId, proposal.Id, Guid.NewGuid(), Guid.NewGuid(), proposal.AcademicPeriodId, "OF-2026-001", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+    var academicLoad = new AcademicLoad(tenantId, proposal.Id, Guid.NewGuid(), Guid.NewGuid(), proposal.AcademicPeriodId, "OF-2026-001", DateTime.UtcNow, 10, 0, DateTime.UtcNow);
     var offering = new AcademicOffering(tenantId, Guid.NewGuid(), Guid.NewGuid(), academicLoad.Id, "OFERTADA");
     offering.AssignClassHours(4);
     offering.Deactivate();
@@ -65,7 +65,7 @@ public sealed class ActivateAcademicOfferingUseCaseTests
             proposal.AcademicPeriodId,
             "OF-2026-001",
             DateTime.UtcNow,
-            0,
+            10,
             0,
             DateTime.UtcNow);
 

@@ -11,4 +11,15 @@ public sealed record AcademicLoadApprovedIntegrationEvent
     public required Guid AcademicPeriodId { get; init; }
     public required Guid DivisionHeadId { get; init; }
     public int Version { get; init; } = 1;
+    public IReadOnlyList<ApprovedAcademicLoadItem> AcademicLoads { get; init; } = [];
+
+}
+
+public sealed record ApprovedAcademicLoadItem
+{
+    public required Guid AcademicLoadId { get; init; }
+    public required Guid TeacherId { get; init; }
+    public required int ClassHours { get; init; }
+    public required int SupportHours { get; init; }
+    public required bool Status { get; init; }
 }

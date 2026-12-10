@@ -1,4 +1,4 @@
-using SIA.SchedulingService.Application.Common.Exceptions.TeachingSupportHours;
+﻿using SIA.SchedulingService.Application.Common.Exceptions.TeachingSupportHours;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoads;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoadProposals;
 using SIA.SchedulingService.Application.UseCases.TeachingSupportHours;
@@ -18,7 +18,7 @@ public sealed class ActivateTeachingSupportHoursUseCaseTests
     var correlationId = Guid.NewGuid();
 
     var proposal = new Proposal(tenantId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-    var academicLoad = new AcademicLoad(tenantId, proposal.Id, Guid.NewGuid(), Guid.NewGuid(), proposal.AcademicPeriodId, "OF-2026-001", DateTime.UtcNow, 0, 0, DateTime.UtcNow);
+    var academicLoad = new AcademicLoad(tenantId, proposal.Id, Guid.NewGuid(), Guid.NewGuid(), proposal.AcademicPeriodId, "OF-2026-001", DateTime.UtcNow, 10, 5, DateTime.UtcNow);
     var tsh = new TeachingSupportHour(tenantId, Guid.NewGuid(), academicLoad.Id, 5);
     tsh.Deactivate();
 
@@ -64,8 +64,8 @@ public sealed class ActivateTeachingSupportHoursUseCaseTests
             proposal.AcademicPeriodId,
             "OF-2026-001",
             DateTime.UtcNow,
-            0,
-            0,
+            10,
+            5,
             DateTime.UtcNow);
 
         var tsh = new TeachingSupportHour(

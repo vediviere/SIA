@@ -1,4 +1,4 @@
-using SIA.SchedulingService.Application.Common.Exceptions;
+﻿using SIA.SchedulingService.Application.Common.Exceptions;
 using SIA.SchedulingService.Application.Common.Exceptions.AcademicOffering;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoadProposals;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoads;
@@ -34,8 +34,8 @@ public sealed class CreateAcademicOfferingUseCaseTests
             proposal.AcademicPeriodId,
             "OF-2026-001",
             DateTime.UtcNow,
-            0,
-            0,
+            8,
+            4,
             DateTime.UtcNow);
 
         var dataStore = new FakeAcademicOfferingDataStore();
@@ -103,8 +103,8 @@ public sealed class CreateAcademicOfferingUseCaseTests
             proposal.AcademicPeriodId,
             "OF-2026-001",
             DateTime.UtcNow,
-            0,
-            0,
+            6,
+            3,
             DateTime.UtcNow);
 
         var dataStore = new FakeAcademicOfferingDataStore();
@@ -157,7 +157,7 @@ public sealed class CreateAcademicOfferingUseCaseTests
             proposal.AcademicPeriodId,
             "OF-2026-001",
             DateTime.UtcNow,
-            0,
+            5,
             0,
             DateTime.UtcNow);
 
