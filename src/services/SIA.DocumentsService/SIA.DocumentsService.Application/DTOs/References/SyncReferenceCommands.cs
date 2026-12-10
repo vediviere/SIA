@@ -14,6 +14,13 @@ public sealed record SyncPersonReferenceCommand(
     bool IsActive,
     DateTime OccurredAtUtc);
 
+public sealed record SyncPersonAccountReferenceCommand(
+    Guid TenantId,
+    Guid PersonId,
+    Guid UserId,
+    bool IsLinked,
+    DateTime OccurredAtUtc);
+
 public sealed record SyncTeacherReferenceCommand(
     Guid TenantId,
     Guid TeacherId,

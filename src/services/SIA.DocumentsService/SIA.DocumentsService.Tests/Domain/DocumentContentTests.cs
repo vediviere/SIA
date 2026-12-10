@@ -1,5 +1,6 @@
 using SIA.DocumentsService.Domain.Entities;
 using SIA.DocumentsService.Domain.Enums;
+using SIA.DocumentsService.Tests.Common;
 
 namespace SIA.DocumentsService.Tests.Domain;
 
@@ -28,7 +29,7 @@ public sealed class DocumentContentTests
         var firstContent = new DocumentContent("{\"v\":1}", 1, Guid.NewGuid());
         var secondContent = new DocumentContent("{\"v\":2}", 2, Guid.NewGuid());
 
-        var first = Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadIndividual, "AcademicLoad", Guid.NewGuid(), firstContent, Guid.NewGuid(), Now);
+        var first = Document.CreateFirstVersion(Guid.NewGuid(), DocumentType.AcademicLoadIndividual, "AcademicLoad", Guid.NewGuid(), SampleDocumentData.ScopeFor(DocumentType.AcademicLoadIndividual), firstContent, Guid.NewGuid(), Now);
         var second = first.CreateNextVersion(secondContent, Guid.NewGuid(), Now.AddDays(1));
 
         Assert.Equal("{\"v\":1}", first.DataSnapshot);

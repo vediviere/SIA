@@ -146,6 +146,6 @@ public sealed class DocumentUseCasesTests
 
     private static RegisterAcademicLoadDocumentCommand Command(AcademicLoadDocumentData data, Guid? correlationId = null)
     {
-        return new RegisterAcademicLoadDocumentCommand(TenantId, "AcademicLoad", SourceId, data, correlationId ?? Guid.NewGuid());
+        return new RegisterAcademicLoadDocumentCommand(TenantId, "AcademicLoad", SourceId, SampleDocumentData.ScopeFor(data.DocumentType), data, correlationId ?? Guid.NewGuid());
     }
 }

@@ -75,6 +75,8 @@ builder.Services.AddScoped<IDocumentDataStore, DocumentDataStore>();
 builder.Services.AddScoped<IDocumentQueries, DocumentQueries>();
 builder.Services.AddScoped<RegisterAcademicLoadDocumentUseCase>();
 builder.Services.AddScoped<RenderDocumentUseCase>();
+builder.Services.AddScoped<GetDocumentsUseCase>();
+builder.Services.AddScoped<DownloadDocumentUseCase>();
 
 // Membretes por tenant y vigencia (ADR-04, sección 2.2).
 builder.Services.AddScoped<ILetterheadDataStore, LetterheadDataStore>();
@@ -87,6 +89,7 @@ builder.Services.AddScoped<GetLetterheadStatusUseCase>();
 // Copias locales de datos de referencia (ADR-04, sección 6).
 builder.Services.AddScoped<IReferenceDataStore, ReferenceDataStore>();
 builder.Services.AddScoped<SyncPersonReferenceUseCase>();
+builder.Services.AddScoped<SyncPersonAccountReferenceUseCase>();
 builder.Services.AddScoped<SyncTeacherReferenceUseCase>();
 builder.Services.AddScoped<SyncDivisionHeadReferenceUseCase>();
 builder.Services.AddScoped<SyncAcademicPeriodReferenceUseCase>();
@@ -99,6 +102,7 @@ builder.Services.AddMassTransit(configurator =>
 
     // Cada consumidor fija el tenant del evento con TenantScope.
     configurator.AddConsumer<PersonReferenceConsumer>();
+    configurator.AddConsumer<PersonAccountReferenceConsumer>();
     configurator.AddConsumer<TeacherReferenceConsumer>();
     configurator.AddConsumer<DivisionHeadReferenceConsumer>();
     configurator.AddConsumer<AcademicPeriodReferenceConsumer>();
