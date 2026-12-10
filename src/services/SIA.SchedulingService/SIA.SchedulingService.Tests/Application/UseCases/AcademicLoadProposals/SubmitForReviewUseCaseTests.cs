@@ -99,7 +99,7 @@ public sealed class SubmitForReviewUseCaseTests
       };
       var validator = new ProposalValidator(dataStore);
       var useCase = new SubmitForReviewUseCase(dataStore, validator);
-      await Assert.ThrowsAsync<ProposalNotValidForSubmissionException>(() =>useCase.ExecuteAsync(tenantId, proposal.Id, Guid.NewGuid(), CancellationToken.None));
+      await Assert.ThrowsAsync<ProposalClassHoursAndSupportHoursCeroException>(() =>useCase.ExecuteAsync(tenantId, proposal.Id, Guid.NewGuid(), CancellationToken.None));
          
       Assert.Equal(DomainProposalStatus.Draft, proposal.ProposalStatus);
       Assert.Equal(0, proposal.ReviewVersion);

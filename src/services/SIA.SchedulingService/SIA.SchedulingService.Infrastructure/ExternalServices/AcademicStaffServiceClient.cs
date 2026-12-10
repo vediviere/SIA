@@ -21,7 +21,7 @@ public sealed class AcademicStaffServiceClient : IAcademicStaffServiceClient
     {
         try
         {
-            var response = await _httpClient.GetAsync($"api/teachers/candidates?tenantId={tenantId}", cancellationToken);
+            var response = await _httpClient.GetAsync($"api/teachers/candidates", cancellationToken);
 
             response.EnsureSuccessStatusCode();
 
@@ -39,7 +39,7 @@ public sealed class AcademicStaffServiceClient : IAcademicStaffServiceClient
     {
         try
         {
-            var response = await _httpClient.GetAsync($"api/teachers/{tenantId}/{teacherId}", cancellationToken);
+            var response = await _httpClient.GetAsync($"api/teachers/{teacherId}", cancellationToken);
 
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
