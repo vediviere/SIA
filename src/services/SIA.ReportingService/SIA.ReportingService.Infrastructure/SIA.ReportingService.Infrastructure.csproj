@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\..\SIA.SchedulingService\SIA.SchedulingService.Contracts\SIA.SchedulingService.Contracts.csproj" />
     <ProjectReference Include="..\SIA.ReportingService.Application\SIA.ReportingService.Application.csproj" />
     <ProjectReference Include="..\SIA.ReportingService.Domain\SIA.ReportingService.Domain.csproj" />
     <ProjectReference Include="..\SIA.ReportingService.Contracts\SIA.ReportingService.Contracts.csproj" />
@@ -9,7 +10,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="MessageBus\" />
     <Folder Include="Persistence\Migrations\" />
     <Folder Include="Persistence\Queries\" />
   </ItemGroup>

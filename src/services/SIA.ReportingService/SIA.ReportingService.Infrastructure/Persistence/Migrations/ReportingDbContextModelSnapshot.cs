@@ -61,6 +61,66 @@ namespace SIA.ReportingService.Infrastructure.Persistence.Migrations
 
                     b.ToTable("InboxMessages", (string)null);
                 });
+
+            modelBuilder.Entity("SIA.ReportingService.Domain.Entities.ApprovedAcademicLoad", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AcademicLoadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AcademicPeriodId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ApprovedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ClassHours")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("DivisionHeadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("EducationalProgramId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsOfficialized")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ProposalId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SupportHours")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "AcademicLoadId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "TeacherId");
+
+                    b.HasIndex("TenantId", "AcademicPeriodId", "EducationalProgramId");
+
+                    b.ToTable("ApprovedAcademicLoads", (string)null);
+                });
 #pragma warning restore 612, 618
         }
     }
