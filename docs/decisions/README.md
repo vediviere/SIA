@@ -18,6 +18,7 @@ Para registrar una decisión se puede usar la skill `guia-sia` en modo `registra
 | [DEC-002](DEC-002-dueno-catalogo-etiquetas.md) | El catálogo de etiquetas de competencia y su asociación con materias pertenecen a AcademicService | 2026-12-06 | Vigente | SIA-200 |
 | [DEC-003](DEC-003-evento-division-head-updated.md) | No usar `DivisionHeadUpdated` ni `CoordinatorUpdated` en consumidores nuevos: no se publican | 2026-12-06 | Vigente | SIA-188 |
 | [DEC-004](DEC-004-politica-contrasenas-identity.md) | Política de contraseñas de IdentityService: 8–128 caracteres, mayúscula, minúscula, dígito y símbolo; sin repetir la anterior | 2026-12-06 | Vigente | SIA-134 |
+| [DEC-005](DEC-005-datos-evento-carga-oficializada.md) | El evento de carga oficializada no lleva créditos ni horas teóricas y prácticas: cada consumidor los toma de AcademicService | 2026-12-13 | Vigente | SIA-204, SIA-181, SIA-179 |
 
 ## Plantilla
 
