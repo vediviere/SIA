@@ -19,6 +19,8 @@ Para registrar una decisión se puede usar la skill `guia-sia` en modo `registra
 | [DEC-003](DEC-003-evento-division-head-updated.md) | No usar `DivisionHeadUpdated` ni `CoordinatorUpdated` en consumidores nuevos: no se publican | 2026-12-06 | Vigente | SIA-188 |
 | [DEC-004](DEC-004-politica-contrasenas-identity.md) | Política de contraseñas de IdentityService: 8–128 caracteres, mayúscula, minúscula, dígito y símbolo; sin repetir la anterior | 2026-12-06 | Vigente | SIA-134 |
 | [DEC-005](DEC-005-datos-evento-carga-oficializada.md) | El evento de carga oficializada no lleva créditos ni horas teóricas y prácticas: cada consumidor los toma de AcademicService | 2026-12-13 | Vigente | SIA-204, SIA-181, SIA-179 |
+| [DEC-006](DEC-006-copia-local-materias-scheduling.md) | SchedulingService conoce los créditos de las materias con una copia local alimentada por los eventos de AcademicService | 2026-12-13 | Vigente | SIA-208, SIA-204 |
+| [DEC-007](DEC-007-horas-carga-calculadas.md) | SchedulingService calcula las horas de la carga académica; nadie las escribe al crearla ni al editarla | 2026-12-13 | Vigente | SIA-205, SIA-208, SIA-209 |
 
 ## Plantilla
 

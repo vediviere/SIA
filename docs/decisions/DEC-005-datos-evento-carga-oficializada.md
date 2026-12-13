@@ -26,7 +26,7 @@ Las reglas de cálculo de PLAN-10 no cambian: las horas clase se siguen obtenien
 - DocumentsService no cambia: ya copia los tres datos.
 - **Pendiente:**
   - **Créditos en ReportingService:** no tiene copia local de materias y su proyección guarda las horas de clase de la carga, no los créditos. Para cumplir RF-01 necesita esa copia. Si se prefiere usar las horas de clase, hay que cambiar RF-01 con la Product Owner.
-  - **Horas de clase por materia en SchedulingService:** `AcademicOffering.ClassHours` se crea en 0 y ningún caso de uso llama a `AssignClassHours`. Mientras no se registren, el evento llevaría 0 horas en cada materia.
+  - **Horas de clase por materia en SchedulingService:** `AcademicOffering.ClassHours` se crea en 0 y ningún caso de uso llama a `AssignClassHours`. Mientras no se registren, el evento llevaría 0 horas en cada materia. Se resuelve en SIA-208, según [DEC-006](DEC-006-copia-local-materias-scheduling.md).
 
 ## Referencias
 - `docs/architecture/ADR-04-official-documents-generation.md` § 6

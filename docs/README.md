@@ -60,7 +60,8 @@ Si dos fuentes se contradicen, manda la de mayor autoridad y, dentro del mismo n
 | Flujo PR-001 (planeación y carga docente) | PLAN-01-xx de Scheduling, Paso-20 a 24 de Workflow, Paso-25 de Scheduling, Paso-26 y WORK-02 de Notifications, PLAN-06, PLAN-07, PLAN-09 |
 | Etiquetas de competencia | PLAN-05 de Academic (catálogo y materias), PLAN-05 de AcademicStaff (docentes), PLAN-08 de Scheduling (compatibilidad), [DEC-002](decisions/DEC-002-dueno-catalogo-etiquetas.md) |
 | Multi-tenancy | ADR-03, SEC-01, README de cada servicio |
-| Réplicas locales alimentadas por eventos | README de Documents, ADR-04 §6, PLAN-10, [DEC-001](decisions/DEC-001-jefe-division-en-notificaciones.md), [DEC-003](decisions/DEC-003-evento-division-head-updated.md), [DEC-005](decisions/DEC-005-datos-evento-carga-oficializada.md) |
+| Réplicas locales alimentadas por eventos | README de Documents, ADR-04 §6, PLAN-10, [DEC-001](decisions/DEC-001-jefe-division-en-notificaciones.md), [DEC-003](decisions/DEC-003-evento-division-head-updated.md), [DEC-005](decisions/DEC-005-datos-evento-carga-oficializada.md), [DEC-006](decisions/DEC-006-copia-local-materias-scheduling.md) |
+| Horas de la carga académica | PLAN-01-10 (clase), PLAN-01-11 y PLAN-01-12 (apoyo), PLAN-10 RF-01, [DEC-006](decisions/DEC-006-copia-local-materias-scheduling.md), [DEC-007](decisions/DEC-007-horas-carga-calculadas.md) |
 | Cuentas, roles y perfil de staff | README de Identity, PLAN-11, ADR-02 |
 | Contraseñas | README de Identity § Política de contraseñas, [DEC-004](decisions/DEC-004-politica-contrasenas-identity.md) |
 
