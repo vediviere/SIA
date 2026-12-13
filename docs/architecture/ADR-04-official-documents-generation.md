@@ -86,9 +86,11 @@ Al recibir la carga oficializada, el consumidor combina el evento con las copias
 Hoy `AcademicLoadApprovedIntegrationEvent` solo trae identificadores (`ProposalId`, `EducationalProgramId`, `AcademicPeriodId`, `DivisionHeadId`). Para DOC-02 se necesita el evento de carga oficializada completa del PLAN-10 (RF-13), que también requiere REPORT-02. Su diseño corresponde al responsable de SchedulingService y debe acordarse una sola vez para ReportingService y DocumentsService. Campos que necesita DocumentsService, por cada carga individual:
 
 * `TenantId`, `CorrelationId`, `EventId`, `OccurredAtUtc`, `Version` del contrato.
-* `AcademicLoadId`, `ProposalId`, versión de la carga (para RF-15 y las versiones del documento), `TeacherId`, `EducationalProgramId`, `AcademicPeriodId`, `DivisionHeadId`.
-* Asignaturas: `SubjectId`, nombre del grupo, horas teóricas y prácticas y créditos **asignados en la carga**.
+* `AcademicLoadId`, `ProposalId`, versión de la carga (`ReviewVersion` de la propuesta; para RF-15 y las versiones del documento), `TeacherId`, `EducationalProgramId`, `AcademicPeriodId`, `DivisionHeadId`.
+* Asignaturas: `SubjectId`, nombre del grupo y horas de clase **asignadas en la carga**.
 * Actividades de apoyo: identificador, nombre, horas por semana y observaciones.
+
+Las horas teóricas y prácticas y los créditos no vienen en este evento, porque SchedulingService no los guarda: salen de la copia local de asignaturas (sección 6.1). Corregido el 13 de diciembre de 2026 por la [DEC-005](../decisions/DEC-005-datos-evento-carga-oficializada.md).
 
 ### 6.4. Alternativas descartadas
 
