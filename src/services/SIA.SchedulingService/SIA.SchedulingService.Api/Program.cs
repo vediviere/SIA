@@ -1,4 +1,5 @@
-﻿using MassTransit;
+﻿using System.Text.Json.Serialization;
+using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -20,6 +21,7 @@ using SIA.SchedulingService.Application.UseCases.Classrooms;
 using SIA.SchedulingService.Application.UseCases.ClassroomTypes;
 using SIA.SchedulingService.Application.UseCases.ClassSchedules;
 using SIA.SchedulingService.Application.UseCases.Groups;
+using SIA.SchedulingService.Application.UseCases.Subjects;
 using SIA.SchedulingService.Application.UseCases.SupportActivities;
 using SIA.SchedulingService.Application.UseCases.SupportSchedules;
 using SIA.SchedulingService.Application.UseCases.Teachers;
@@ -29,8 +31,8 @@ using SIA.SchedulingService.Infrastructure.MessageBus;
 using SIA.SchedulingService.Infrastructure.MessageBus.Consumers.ReviewProcesses;
 using SIA.SchedulingService.Infrastructure.Persistence.Contexts;
 using SIA.SchedulingService.Infrastructure.Persistence.DataStores;
+using SIA.SchedulingService.Infrastructure.MessageBus.Consumers.Subjects;
 using SIA.SchedulingService.Infrastructure.Persistence.Queries;
-using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -107,6 +109,11 @@ builder.Services.AddMassTransit(configurator =>
   configurator.AddConsumer<ApprovedConsumer>();
   configurator.AddConsumer<CorrectionRequiredConsumer>();
 
+  configurator.AddConsumer<SubjectCreatedConsumer>();
+  configurator.AddConsumer<SubjectUpdatedConsumer>();
+  configurator.AddConsumer<SubjectDeletedConsumer>();
+  configurator.AddConsumer<SubjectRestoredConsumer>();
+
   configurator.UsingRabbitMq((context, rabbitMq) =>
   {
     var host = builder.Configuration["RabbitMq:Host"]
@@ -142,6 +149,26 @@ builder.Services.AddMassTransit(configurator =>
       rabbitMq.ReceiveEndpoint("sia-scheduling-proposal-correction-required-v1", endpoint =>
       {
           endpoint.ConfigureConsumer<CorrectionRequiredConsumer>(context);
+      });
+
+      rabbitMq.ReceiveEndpoint("sia-scheduling-subject-created-v1", endpoint =>
+      {
+          endpoint.ConfigureConsumer<SubjectCreatedConsumer>(context);
+      });
+
+      rabbitMq.ReceiveEndpoint("sia-scheduling-subject-updated-v1", endpoint =>
+      {
+          endpoint.ConfigureConsumer<SubjectUpdatedConsumer>(context);
+      });
+
+      rabbitMq.ReceiveEndpoint("sia-scheduling-subject-deleted-v1", endpoint =>
+      {
+          endpoint.ConfigureConsumer<SubjectDeletedConsumer>(context);
+      });
+
+      rabbitMq.ReceiveEndpoint("sia-scheduling-subject-restored-v1", endpoint =>
+      {
+          endpoint.ConfigureConsumer<SubjectRestoredConsumer>(context);
       });
   });
 });
@@ -194,6 +221,8 @@ builder.Services.AddScoped<AcademicLoadClassHoursCalculator>();
 builder.Services.AddScoped<AcademicLoadSupportHoursCalculator>();
 builder.Services.AddScoped<IProposalDataStore, ProposalDataStore>();
 builder.Services.AddScoped<ProposalValidator>();
+
+builder.Services.AddScoped<ISubjectDataStore, SubjectDataStore>();
 
 
 // UseCases: Buildings
@@ -261,6 +290,11 @@ builder.Services.AddScoped<CreateSupportActivityUseCase>();
 builder.Services.AddScoped<UpdateSupportActivityUseCase>();
 builder.Services.AddScoped<SoftDeleteSupportActivityUseCase>();
 builder.Services.AddScoped<RestoreSupportActivityUseCase>();
+
+builder.Services.AddScoped<ApplySubjectCreatedUseCase>();
+builder.Services.AddScoped<ApplySubjectUpdatedUseCase>();
+builder.Services.AddScoped<ApplySubjectDeletedUseCase>();
+builder.Services.AddScoped<ApplySubjectRestoredUseCase>();
 
 // UseCases: AcademicLoadProposals
 builder.Services.AddScoped<CreateUseCase>();

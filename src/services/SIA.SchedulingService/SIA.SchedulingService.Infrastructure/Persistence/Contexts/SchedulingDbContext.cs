@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SIA.SchedulingService.Domain.Entities;
 using SIA.SchedulingService.Domain.Entities.Academics;
 using SIA.SchedulingService.Domain.Entities.Facilities;
@@ -25,6 +25,7 @@ public sealed class SchedulingDbContext : DbContext
 
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<SubjectProjection> SubjectProjections => Set<SubjectProjection>();
 
 
     public DbSet<ClassroomType> ClassroomTypes => Set<ClassroomType>();
