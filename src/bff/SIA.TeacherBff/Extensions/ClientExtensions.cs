@@ -1,3 +1,4 @@
+using SIA.TeacherBff.Clients.Documents;
 using SIA.TeacherBff.Configuration;
 using SIA.TeacherBff.Infrastructure.Http;
 
@@ -12,6 +13,14 @@ public static class ClientExtensions
     AddClient(services, configuration, ServiceConfig.Academic);
     AddClient(services, configuration, ServiceConfig.Staff);
     AddClient(services, configuration, ServiceConfig.Scheduling);
+
+    var documentsUrl = ServiceConfig.GetUrl(configuration, ServiceConfig.Documents);
+
+    services.AddHttpClient<IDocumentsClient, DocumentsClient>(client =>
+    {
+      client.BaseAddress = documentsUrl;
+      client.Timeout = TimeSpan.FromSeconds(30);
+    }).AddHttpMessageHandler<RequestContextHandler>();
 
     return services;
   }
