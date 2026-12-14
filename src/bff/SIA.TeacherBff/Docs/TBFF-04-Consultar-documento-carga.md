@@ -12,7 +12,7 @@ Permitir que el docente autenticado consulte y descargue desde TeacherBff los of
 Frontend docente
   → PublicGateway       /api/teacher/documents...   (JWT, CorrelationId; quita el prefijo /api/teacher)
   → TeacherBff          /documents...               (JWT, rol Teacher, CorrelationId)
-  → DocumentsService    /api/documents...           (resuelve el alcance con la cuenta y el tenant del token)
+  → DocumentsService    /api/documents/me...        (solo los oficios del docente de la cuenta y el tenant del token)
 ```
 
 ## 3. Endpoints
@@ -30,10 +30,10 @@ Por omisión, la consulta devuelve solo la versión vigente de cada oficio. Con 
 
 ## 4. Seguridad y reglas
 
-- **Quién decide el acceso:** DocumentsService. Resuelve la cuenta (`sub`) y el tenant (`tenant_id`) del token, y solo entrega los oficios individuales del docente vinculado a esa cuenta (PLAN-09, RF-11). TeacherBff no recibe ni envía `TeacherId`, `UserId` ni `TenantId` por la ruta o por la query.
+- **Quién decide el acceso:** DocumentsService. Resuelve la cuenta (`sub`) y el tenant (`tenant_id`) del token y, en las rutas `api/documents/me`, solo entrega los oficios individuales del docente vinculado a esa cuenta (PLAN-09, RF-11). TeacherBff no recibe ni envía `TeacherId`, `UserId` ni `TenantId` por la ruta o por la query.
 - **Propagación:** `RequestContextHandler` reenvía el mismo `Authorization: Bearer` y `X-Correlation-Id`. El `TenantId` viaja dentro del token: no se usa un encabezado de tenant aparte, porque nadie lo validaría y el token ya está firmado.
 - **Sin acceso entre tenants:** el token determina el tenant y DocumentsService filtra por él. Un oficio de otro tenant responde igual que uno inexistente.
-- **Solo oficios individuales:** la consulta descarta los `AcademicLoadGeneral`. Es un filtro de presentación del portal docente: un usuario que además es Jefe de División consulta el concentrado por su propio portal.
+- **Solo oficios propios:** un docente que además es Jefe de División no ve en este portal el concentrado ni los oficios de otros docentes de sus programas, ni puede descargarlos: responden 404. `api/documents` sí los incluye, así que TeacherBff no debe usar esa ruta.
 - **Solo cargas válidas:** DocumentsService solo registra oficios de cargas oficializadas (ADR-04). La versión vigente refleja la última carga aprobada.
 
 ## 5. Errores
@@ -43,7 +43,8 @@ Por omisión, la consulta devuelve solo la versión vigente de cada oficio. Con 
 | Sin token o token sin `tenant_id` | 401 | `UNAUTHORIZED` |
 | Token sin rol `Teacher` | 403 | `FORBIDDEN` |
 | El oficio no existe, es de otro docente o de otro tenant | 404 | `RESOURCE_NOT_FOUND` |
-| DocumentsService responde con otro error | 502 | `INTERNAL_SERVICE_ERROR` |
+| Falta el membrete con que se emitió el oficio | 409 | `CONFLICT` |
+| DocumentsService responde con un error interno | 502 | `INTERNAL_SERVICE_ERROR` |
 | DocumentsService no responde | 503 | `SERVICE_UNAVAILABLE` |
 
 Todas las respuestas de error usan `ErrorResponse` con el `CorrelationId` de la solicitud.
@@ -71,13 +72,16 @@ Todas las respuestas de error usan `ErrorResponse` con el `CorrelationId` de la 
 |---|---|
 | Consulta o descarga sin token | 401, sin llamar a DocumentsService |
 | Token sin rol `Teacher` | 403, sin llamar a DocumentsService |
-| Consulta con filtros | Reenvía query, Bearer y CorrelationId; devuelve solo los individuales |
-| Consulta sin filtros | Llama a `api/documents` sin query |
-| Descarga | Devuelve el PDF con su tipo y nombre de archivo |
+| Consulta con filtros | Llama a `api/documents/me` con la query, el Bearer y el CorrelationId |
+| Consulta sin filtros | Llama a `api/documents/me` sin query |
+| Descarga | Llama a `api/documents/me/{documentId}/pdf` y devuelve el PDF con su tipo y nombre de archivo |
 | Oficio inexistente o ajeno | 404 `RESOURCE_NOT_FOUND` con el CorrelationId |
+| DocumentsService responde 409 | 409 `CONFLICT` |
 | DocumentsService con error 500 | 502 `INTERNAL_SERVICE_ERROR` |
 | DocumentsService sin conexión | 503 `SERVICE_UNAVAILABLE` |
 
+El caso de un docente que también es Jefe de División se prueba en DocumentsService (`DocumentsEndpointTests`), que es quien aplica la regla.
+
 ## 9. Pendiente para la validación de punta a punta
 
-La prueba manual Gateway → TeacherBff → DocumentsService requiere que DOC-02 (SIA-181) esté en `develop` y que DocumentsService tenga oficios registrados, lo cual depende del evento de carga oficializada (SIA-204).
+La prueba manual Gateway → TeacherBff → DocumentsService requiere que DocumentsService tenga oficios registrados, lo cual depende del evento de carga oficializada (SIA-204).

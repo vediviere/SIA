@@ -19,7 +19,6 @@ namespace SIA.TeacherBff.Controllers.Documents;
 public sealed class TeacherDocumentsController : ControllerBase
 {
     private const string TeacherRole = "Teacher";
-    private const string IndividualDocumentType = "AcademicLoadIndividual";
 
     private readonly IDocumentsClient _documentsClient;
 
@@ -36,6 +35,7 @@ public sealed class TeacherDocumentsController : ControllerBase
     [ProducesResponseType(typeof(IReadOnlyList<TeacherDocumentResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status502BadGateway)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status503ServiceUnavailable)]
     public async Task<ActionResult<IReadOnlyList<TeacherDocumentResponse>>> GetAllAsync(
         [FromQuery] Guid? academicPeriodId,
@@ -45,7 +45,6 @@ public sealed class TeacherDocumentsController : ControllerBase
         var documents = await _documentsClient.GetDocumentsAsync(academicPeriodId, includeSuperseded, cancellationToken);
 
         return Ok(documents
-            .Where(document => document.DocumentType == IndividualDocumentType)
             .Select(document => new TeacherDocumentResponse(
                 document.DocumentId,
                 document.Version,
@@ -65,6 +64,8 @@ public sealed class TeacherDocumentsController : ControllerBase
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status502BadGateway)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> DownloadAsync([FromRoute] Guid documentId, CancellationToken cancellationToken)
     {

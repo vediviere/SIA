@@ -48,11 +48,10 @@ public sealed class TeacherDocumentsControllerTests : IClassFixture<BffFactory>
     }
 
     [Fact]
-    public async Task GetAll_WithTeacher_ShouldPropagateContextAndReturnOnlyIndividualDocuments()
+    public async Task GetAll_WithTeacher_ShouldPropagateContextAndAskOnlyForOwnDocuments()
     {
-        var individual = CreateDocument("AcademicLoadIndividual", "Current");
-        var general = CreateDocument("AcademicLoadGeneral", "Current");
-        _factory.DocumentsService.Reset(_ => JsonResponse(new[] { individual, general }));
+        var own = CreateDocument("AcademicLoadIndividual", "Current");
+        _factory.DocumentsService.Reset(_ => JsonResponse(new[] { own }));
 
         var token = _factory.CreateToken(Guid.NewGuid(), "Teacher", "DivisionHead");
         var correlationId = Guid.NewGuid().ToString();
@@ -64,12 +63,12 @@ public sealed class TeacherDocumentsControllerTests : IClassFixture<BffFactory>
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var document = Assert.Single(documents!);
-        Assert.Equal(individual.DocumentId, document.DocumentId);
+        Assert.Equal(own.DocumentId, document.DocumentId);
         Assert.Equal(ProgramId, document.EducationalProgramId);
         Assert.Equal(PeriodId, document.AcademicPeriodId);
 
         var forwarded = Assert.Single(_factory.DocumentsService.Requests);
-        Assert.Equal($"/api/documents?academicPeriodId={PeriodId}&includeSuperseded=true", forwarded.PathAndQuery);
+        Assert.Equal($"/api/documents/me?academicPeriodId={PeriodId}&includeSuperseded=true", forwarded.PathAndQuery);
         Assert.Equal($"Bearer {token}", forwarded.Authorization);
         Assert.Equal(correlationId, forwarded.CorrelationId);
         Assert.Equal(correlationId, response.Headers.GetValues("X-Correlation-Id").Single());
@@ -85,7 +84,7 @@ public sealed class TeacherDocumentsControllerTests : IClassFixture<BffFactory>
         var response = await client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("/api/documents", Assert.Single(_factory.DocumentsService.Requests).PathAndQuery);
+        Assert.Equal("/api/documents/me", Assert.Single(_factory.DocumentsService.Requests).PathAndQuery);
     }
 
     [Fact]
@@ -127,7 +126,7 @@ public sealed class TeacherDocumentsControllerTests : IClassFixture<BffFactory>
         Assert.Equal(pdf, await response.Content.ReadAsByteArrayAsync());
 
         var forwarded = Assert.Single(_factory.DocumentsService.Requests);
-        Assert.Equal($"/api/documents/{documentId}/pdf", forwarded.PathAndQuery);
+        Assert.Equal($"/api/documents/me/{documentId}/pdf", forwarded.PathAndQuery);
         Assert.Equal($"Bearer {token}", forwarded.Authorization);
     }
 
@@ -144,6 +143,20 @@ public sealed class TeacherDocumentsControllerTests : IClassFixture<BffFactory>
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("RESOURCE_NOT_FOUND", error?.Code);
         Assert.Equal(correlationId, error?.CorrelationId);
+    }
+
+    [Fact]
+    public async Task Download_WhenDocumentsReturnsConflict_ShouldReturnNormalizedConflict()
+    {
+        _factory.DocumentsService.Reset(_ => new HttpResponseMessage(HttpStatusCode.Conflict));
+        using var client = CreateClient();
+        using var request = CreateRequest($"/documents/{Guid.NewGuid()}/pdf", _factory.CreateToken(Guid.NewGuid(), "Teacher"));
+
+        var response = await client.SendAsync(request);
+        var error = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("CONFLICT", error?.Code);
     }
 
     [Fact]

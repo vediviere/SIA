@@ -1,7 +1,7 @@
 namespace SIA.TeacherBff.Clients.Documents;
 
 /// <summary>
-/// Oficio tal como lo devuelve <c>GET api/documents</c> de DocumentsService.
+/// Oficio tal como lo devuelve <c>GET api/documents/me</c> de DocumentsService.
 /// </summary>
 public sealed record DocumentDto(
     Guid DocumentId,

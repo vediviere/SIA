@@ -8,6 +8,8 @@ namespace SIA.TeacherBff.Clients.Documents;
 
 public sealed class DocumentsClient : IDocumentsClient
 {
+    // Alcance de docente: no incluye lo que la cuenta vea como Jefe de División.
+    private const string DocumentsPath = "api/documents/me";
     private const string PdfContentType = "application/pdf";
 
     private readonly HttpClient _httpClient;
@@ -34,7 +36,7 @@ public sealed class DocumentsClient : IDocumentsClient
             query.Add("includeSuperseded=true");
         }
 
-        var path = query.Count == 0 ? "api/documents" : $"api/documents?{string.Join('&', query)}";
+        var path = query.Count == 0 ? DocumentsPath : $"{DocumentsPath}?{string.Join('&', query)}";
 
         using var request = new HttpRequestMessage(HttpMethod.Get, path);
         using var response = await _httpClient.SendAsync(request, cancellationToken);
@@ -45,7 +47,7 @@ public sealed class DocumentsClient : IDocumentsClient
 
     public async Task<DocumentFileDto?> DownloadAsync(Guid documentId, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"api/documents/{documentId}/pdf");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{DocumentsPath}/{documentId}/pdf");
         using var response = await _httpClient.SendAsync(request, cancellationToken);
 
         if (response.StatusCode == HttpStatusCode.NotFound)
