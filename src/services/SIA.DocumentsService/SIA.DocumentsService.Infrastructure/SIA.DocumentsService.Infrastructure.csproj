@@ -30,6 +30,11 @@
     <None Include="Documents\Fonts\LiberationSans-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Las pruebas revisan el contenido de las plantillas, que son internas. -->
+    <InternalsVisibleTo Include="SIA.DocumentsService.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

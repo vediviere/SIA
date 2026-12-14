@@ -15,7 +15,7 @@ public sealed class MigraDocAcademicLoadRenderer : IAcademicLoadDocumentRenderer
     private readonly IReadOnlyDictionary<int, IAcademicLoadTemplate> _templates;
 
     public MigraDocAcademicLoadRenderer()
-        : this([new AcademicLoadTemplateV1()])
+        : this([new AcademicLoadTemplateV1(), new AcademicLoadTemplateV2()])
     {
     }
 

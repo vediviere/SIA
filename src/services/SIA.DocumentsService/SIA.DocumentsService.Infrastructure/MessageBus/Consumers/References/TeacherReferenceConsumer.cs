@@ -27,7 +27,7 @@ public sealed class TeacherReferenceConsumer
         var message = context.Message;
 
         return SyncAsync(
-            new SyncTeacherReferenceCommand(message.TenantId, message.TeacherId, message.PersonId, message.Status, message.OccurredAtUtc),
+            new SyncTeacherReferenceCommand(message.TenantId, message.TeacherId, message.PersonId, message.ContractType, message.Status, message.OccurredAtUtc),
             context.CancellationToken);
     }
 
@@ -36,7 +36,7 @@ public sealed class TeacherReferenceConsumer
         var message = context.Message;
 
         return SyncAsync(
-            new SyncTeacherReferenceCommand(message.TenantId, message.TeacherId, message.PersonId, message.Status, message.OccurredAtUtc),
+            new SyncTeacherReferenceCommand(message.TenantId, message.TeacherId, message.PersonId, message.ContractType, message.Status, message.OccurredAtUtc),
             context.CancellationToken);
     }
 

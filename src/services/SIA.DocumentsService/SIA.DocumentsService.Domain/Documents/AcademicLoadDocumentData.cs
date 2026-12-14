@@ -11,8 +11,9 @@ public sealed record AcademicLoadDocumentData
 {
     /// <summary>
     /// Versión del formato de la foto. Si cambia la estructura, se incrementa y las fotos anteriores se siguen leyendo.
+    /// La 2 agrega el número de oficio y el tipo de contratación del docente.
     /// </summary>
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     // Constructor para deserializar la foto guardada.
     public AcademicLoadDocumentData()
@@ -32,6 +33,18 @@ public sealed record AcademicLoadDocumentData
     /// </summary>
     public PersonData? Teacher { get; init; }
 
+    /// <summary>
+    /// Número de oficio capturado en la carga (SchedulingService). Solo en el oficio individual; <c>null</c> en las
+    /// fotos con formato 1.
+    /// </summary>
+    public string? OfficialLetterNumber { get; init; }
+
+    /// <summary>
+    /// Tipo de contratación del docente, por ejemplo "Profesor de Asignatura B". Solo en el oficio individual;
+    /// <c>null</c> en las fotos con formato 1.
+    /// </summary>
+    public string? TeacherContractType { get; init; }
+
     public IReadOnlyList<SubjectAssignmentData> Subjects { get; init; } = [];
     public IReadOnlyList<SupportActivityData> SupportActivities { get; init; } = [];
 
@@ -43,6 +56,8 @@ public sealed record AcademicLoadDocumentData
         EducationalProgramData program,
         PersonData divisionHead,
         PersonData? teacher,
+        string? officialLetterNumber,
+        string? teacherContractType,
         IReadOnlyList<SubjectAssignmentData> subjects,
         IReadOnlyList<SupportActivityData> supportActivities)
     {
@@ -73,6 +88,17 @@ public sealed record AcademicLoadDocumentData
             throw new ArgumentException("El oficio general no se dirige a un docente.", nameof(teacher));
         }
 
+        if (documentType == DocumentType.AcademicLoadGeneral && (officialLetterNumber is not null || teacherContractType is not null))
+        {
+            throw new ArgumentException("El número de oficio y el tipo de contratación son del oficio individual.", nameof(officialLetterNumber));
+        }
+
+        if (documentType == DocumentType.AcademicLoadIndividual)
+        {
+            officialLetterNumber = InstitutionData.Required(officialLetterNumber, nameof(officialLetterNumber), "El número de oficio");
+            teacherContractType = InstitutionData.Required(teacherContractType, nameof(teacherContractType), "El tipo de contratación del docente");
+        }
+
         if (subjects.Count == 0 && supportActivities.Count == 0)
         {
             throw new ArgumentException("El oficio debe tener al menos una asignatura o una actividad de apoyo.", nameof(subjects));
@@ -87,6 +113,8 @@ public sealed record AcademicLoadDocumentData
             Program = program,
             DivisionHead = divisionHead,
             Teacher = teacher,
+            OfficialLetterNumber = officialLetterNumber,
+            TeacherContractType = teacherContractType,
             Subjects = subjects.ToList(),
             SupportActivities = supportActivities.ToList()
         };
@@ -189,7 +217,8 @@ public sealed record PersonData
 }
 
 /// <summary>
-/// Asignatura asignada. Horas y créditos son los de la carga aprobada, no los del catálogo.
+/// Asignatura asignada. Horas teóricas, prácticas y créditos salen de la copia local de asignaturas al emitir el
+/// oficio (DEC-005).
 /// </summary>
 public sealed record SubjectAssignmentData
 {

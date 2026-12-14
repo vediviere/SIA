@@ -66,6 +66,8 @@ DocumentsService arma la foto de datos **únicamente con eventos de integración
 | Dato del oficio (PLAN-09) | Evento de origen |
 |---|---|
 | Nombre completo y grado del docente | `PersonCreated/Updated` (AcademicStaff) + `TeacherCreated/Updated` (relación `TeacherId` → `PersonId`) |
+| Tipo de contratación del docente | `TeacherCreated/Updated` (AcademicStaff) |
+| Número de oficio | Evento de carga oficializada (sección 6.3) |
 | Jefe de División que firma | `DivisionHeadCreated/Updated` (AcademicStaff) + `PersonCreated/Updated` |
 | Nombre, clave y fechas del periodo (instrumentación, parciales, actas) | `AcademicPeriodCreated/Updated` (AcademicService) |
 | Nombre de la carrera o programa | `EducationalProgramCreated/Updated` (AcademicService) |
@@ -87,6 +89,7 @@ Hoy `AcademicLoadApprovedIntegrationEvent` solo trae identificadores (`ProposalI
 
 * `TenantId`, `CorrelationId`, `EventId`, `OccurredAtUtc`, `Version` del contrato.
 * `AcademicLoadId`, `ProposalId`, versión de la carga (`ReviewVersion` de la propuesta; para RF-15 y las versiones del documento), `TeacherId`, `EducationalProgramId`, `AcademicPeriodId`, `DivisionHeadId`.
+* `OfficialLetterNumber`: número de oficio capturado en la carga. Agregado el 14 de diciembre de 2026 con la plantilla v2.
 * Asignaturas: `SubjectId`, nombre del grupo y horas de clase **asignadas en la carga**.
 * Actividades de apoyo: identificador, nombre, horas por semana y observaciones.
 

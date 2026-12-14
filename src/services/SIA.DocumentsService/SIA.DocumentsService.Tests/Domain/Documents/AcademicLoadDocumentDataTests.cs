@@ -53,7 +53,24 @@ public sealed class AcademicLoadDocumentDataTests
     public void Create_WithoutSubjectsNorActivities_ShouldThrow()
     {
         Assert.Throws<ArgumentException>(() => AcademicLoadDocumentData.Create(
-            DocumentType.AcademicLoadGeneral, new DateOnly(2026, 8, 5), Institution, SampleDocumentData.Period, Program, DivisionHead, null, [], []));
+            DocumentType.AcademicLoadGeneral, new DateOnly(2026, 8, 5), Institution, SampleDocumentData.Period, Program, DivisionHead, null, null, null, [], []));
+    }
+
+    [Theory]
+    [InlineData(null, "Base")]
+    [InlineData(" ", "Base")]
+    [InlineData("JDISC/001/2026", null)]
+    [InlineData("JDISC/001/2026", " ")]
+    public void Create_IndividualWithoutLetterNumberOrContractType_ShouldThrow(string? letterNumber, string? contractType)
+    {
+        Assert.Throws<ArgumentException>(() =>
+            Create(DocumentType.AcademicLoadIndividual, new PersonData("Ana", ""), letterNumber, contractType));
+    }
+
+    [Fact]
+    public void Create_GeneralWithLetterNumber_ShouldThrow()
+    {
+        Assert.Throws<ArgumentException>(() => Create(DocumentType.AcademicLoadGeneral, teacher: null, letterNumber: "JDISC/001/2026"));
     }
 
     [Fact]
@@ -69,7 +86,11 @@ public sealed class AcademicLoadDocumentDataTests
         Assert.Equal("Ana López", new PersonData("Ana López", "").DisplayName);
     }
 
-    private static AcademicLoadDocumentData Create(DocumentType type, PersonData? teacher)
+    private static AcademicLoadDocumentData Create(
+        DocumentType type,
+        PersonData? teacher,
+        string? letterNumber = null,
+        string? contractType = null)
     {
         return AcademicLoadDocumentData.Create(
             type,
@@ -79,6 +100,8 @@ public sealed class AcademicLoadDocumentDataTests
             Program,
             DivisionHead,
             teacher,
+            letterNumber,
+            contractType,
             [new SubjectAssignmentData("Ana", "X-1", "Materia", "3A", 3, 2, 5)],
             []);
     }
