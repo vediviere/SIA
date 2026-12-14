@@ -1,4 +1,4 @@
-using SIA.SchedulingService.Application.Common.Exceptions;
+﻿using SIA.SchedulingService.Application.Common.Exceptions;
 using SIA.SchedulingService.Application.Common.Exceptions.AcademicOffering;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoads;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoadProposals;
@@ -14,13 +14,15 @@ public sealed class CreateAcademicOfferingUseCase
 {
   private readonly IAcademicOfferingDataStore _dataStore;
   private readonly IAcademicLoadDataStore _academicLoadDataStore;
+  private readonly ISubjectDataStore _subjectDataStore;
   private readonly AcademicLoadClassHoursCalculator _classHoursCalculator;
   private readonly ProposalValidator _proposalValidator;
 
-  public CreateAcademicOfferingUseCase(IAcademicOfferingDataStore dataStore, IAcademicLoadDataStore academicLoadDataStore, AcademicLoadClassHoursCalculator classHoursCalculator, ProposalValidator proposalValidator)
+  public CreateAcademicOfferingUseCase(IAcademicOfferingDataStore dataStore, IAcademicLoadDataStore academicLoadDataStore, ISubjectDataStore subjectDataStore, AcademicLoadClassHoursCalculator classHoursCalculator, ProposalValidator proposalValidator)
   {
     _dataStore = dataStore;
     _academicLoadDataStore = academicLoadDataStore;
+    _subjectDataStore = subjectDataStore;
     _classHoursCalculator = classHoursCalculator;
     _proposalValidator = proposalValidator;
   }
@@ -43,8 +45,15 @@ public sealed class CreateAcademicOfferingUseCase
       throw new AcademicOfferingAlreadyExistsException(request.GroupId, request.SubjectId);
     }
 
-    var academicOffering = new AcademicOffering(tenantId, request.GroupId, request.SubjectId, request.AcademicLoadId, request.OfferingStatus);
+    var credits = await _subjectDataStore.GetCreditsAsync(tenantId, request.SubjectId, cancellationToken);
 
+    if (credits is null)
+    {
+      throw new SubjectNotAvailableException(request.SubjectId);
+    }
+
+    var academicOffering = new AcademicOffering(tenantId, request.GroupId, request.SubjectId, request.AcademicLoadId, request.OfferingStatus);
+    academicOffering.AssignClassHours(credits.Value);
     await _classHoursCalculator.RecalculateAsync(academicLoad, academicOffering, cancellationToken);
 
     var integrationEvent = new AcademicOfferingCreatedIntegrationEvent

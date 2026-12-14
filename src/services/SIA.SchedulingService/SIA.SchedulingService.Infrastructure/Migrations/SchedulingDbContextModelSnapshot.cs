@@ -636,6 +636,34 @@ namespace SIA.SchedulingService.Infrastructure.Migrations
                     b.ToTable("InboxMessages", (string)null);
                 });
 
+            modelBuilder.Entity("SIA.SchedulingService.Infrastructure.Persistence.Entities.SubjectProjection", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Credits")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LastOccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PracticeHours")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Status")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("TheoryHours")
+                        .HasColumnType("int");
+
+                    b.HasKey("TenantId", "SubjectId");
+
+                    b.ToTable("SubjectProjections", (string)null);
+                });
+
             modelBuilder.Entity("SIA.SchedulingService.Domain.Entities.Academics.AcademicLoad", b =>
                 {
                     b.HasOne("SIA.SchedulingService.Domain.Entities.Proposal", null)

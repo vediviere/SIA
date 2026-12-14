@@ -1,4 +1,4 @@
-using SIA.SchedulingService.Application.Common.Exceptions;
+﻿using SIA.SchedulingService.Application.Common.Exceptions;
 using SIA.SchedulingService.Application.Common.Exceptions.AcademicOffering;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoads;
 using SIA.SchedulingService.Application.Common.Services.AcademicLoadProposals;
@@ -12,13 +12,15 @@ public sealed class ActivateAcademicOfferingUseCase
 
   private readonly IAcademicOfferingDataStore _dataStore;
   private readonly IAcademicLoadDataStore _academicLoadDataStore;
+  private readonly ISubjectDataStore _subjectDataStore;
   private readonly AcademicLoadClassHoursCalculator _classHoursCalculator;
   private readonly ProposalValidator _proposalValidator;
 
-  public ActivateAcademicOfferingUseCase(IAcademicOfferingDataStore dataStore, IAcademicLoadDataStore academicLoadDataStore, AcademicLoadClassHoursCalculator classHoursCalculator, ProposalValidator proposalValidator)
+  public ActivateAcademicOfferingUseCase(IAcademicOfferingDataStore dataStore, IAcademicLoadDataStore academicLoadDataStore, ISubjectDataStore subjectDataStore,  AcademicLoadClassHoursCalculator classHoursCalculator, ProposalValidator proposalValidator)
   {
     _dataStore = dataStore;
     _academicLoadDataStore = academicLoadDataStore;
+    _subjectDataStore = subjectDataStore;
     _classHoursCalculator = classHoursCalculator;
     _proposalValidator = proposalValidator;
   }
@@ -41,6 +43,17 @@ public sealed class ActivateAcademicOfferingUseCase
 
     await _proposalValidator.EnsureEditableAsync(academicLoad, cancellationToken);
 
+    var credits = await _subjectDataStore.GetCreditsAsync(tenantId, academicOffering.SubjectId, cancellationToken);
+
+    if (credits is null)
+    {
+       throw new SubjectNotAvailableException(academicOffering.SubjectId);
+    }
+
+    if (academicOffering.ClassHours == 0)
+    {
+       academicOffering.AssignClassHours(credits.Value);
+    }
     academicOffering.Activate();
     await _classHoursCalculator.RecalculateAsync(academicLoad, academicOffering, cancellationToken);
 
