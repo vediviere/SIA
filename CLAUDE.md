@@ -11,6 +11,21 @@ Rama principal de integración: `develop`.
 - Puertos locales: `docs/onboarding/LOCAL_PORTS.md` (gateways 70xx, BFFs 71xx, servicios 72xx–73xx)
 - ADRs: `docs/architecture/ADR-*.md`
 - Documentación funcional por feature: `src/services/<Servicio>/<Servicio>.Api/Docs/PLAN-XX-*.md`
+- Índice por tema: `docs/README.md`. Decisiones registradas: `docs/decisions/DEC-*.md`
+
+## Consulta obligatoria a yacatecuhtli (antes de afirmar o de tocar Jira)
+Consulta al subagente `yacatecuhtli-el-guia` **antes** de:
+- crear una tarea de Jira, o cambiar o comentar lo que pide una existente;
+- decir que algo "falta", "no existe" o "no está decidido";
+- proponer un diseño u opciones que crucen servicios.
+
+Esta regla **es la autorización permanente** para lanzarlo: no esperes a que el usuario lo pida ni le preguntes si puedes.
+- Nombra en la consulta la clave (`SIA-NNN`) o el prefijo (`SCHED-29`) de cada tarea. Una sola consulta puede cubrir varias.
+- Espera su respuesta antes de escribir y comprueba en la fuente las citas de las que dependa el cambio.
+- Una consulta anterior sobre otro tema no cuenta.
+- Las reglas de negocio las define la Product Owner en la documentación. Si falta una, repórtalo; no la inventes.
+
+No aplica a cambios de estado, responsable, prioridad, etiquetas o sprint.
 
 ## Mapa
 ```
