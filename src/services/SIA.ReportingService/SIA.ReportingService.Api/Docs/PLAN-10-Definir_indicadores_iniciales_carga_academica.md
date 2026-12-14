@@ -252,6 +252,8 @@ Como mínimo, deberá obtener:
 | Estado de oficialización | Determinar cargas contabilizables |
 | Identificador de versión o actualización | Controlar actualizaciones de información |
 
+Credits proviene de los eventos de materias de AcademicService, que es su dueño. El resto de la información proviene de SchedulingService (DEC-005).
+
 La información deberá ser suficiente para reconstruir o actualizar los indicadores correspondientes a una carga académica sin consultar directamente la base de datos de otro servicio.
 
 ---
@@ -281,10 +283,12 @@ La representación deberá incluir los datos necesarios para identificar:
 - Periodo.
 - Docente.
 - Carrera/programa.
-- Materias y sus Credits.
+- Materias, con su grupo y sus horas de clase.
 - Actividades de apoyo y AssignedHours.
 - Estado de la carga.
 - Identificador de versión o actualización.
+
+Los Credits de las materias no forman parte de esta representación, porque SchedulingService no los guarda. ReportingService los obtiene de los eventos de materias de AcademicService (DEC-005).
 
 La estructura técnica definitiva del evento se establecerá durante la implementación de REPORT-02 y las tareas técnicas correspondientes.
 
@@ -427,7 +431,9 @@ Los mecanismos técnicos para recuperación ante eventos perdidos, reintentos, d
 
 ReportingService consumirá información de SchedulingService correspondiente a cargas académicas oficializadas.
 
-La información incluirá los elementos necesarios para identificar cargas, periodos, docentes, carreras/programas, materias, créditos, actividades de apoyo, horas asignadas y estado de oficialización.
+La información incluirá los elementos necesarios para identificar cargas, periodos, docentes, carreras/programas, materias, actividades de apoyo, horas asignadas y estado de oficialización.
+
+Los créditos de las materias se consumen de AcademicService (DEC-005).
 
 La información histórica será obtenida mediante la sincronización inicial y los mecanismos de integración autorizados.
 

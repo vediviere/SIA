@@ -22,10 +22,12 @@ public sealed class Document : ITenantOwned
         string sourceType,
         Guid sourceId,
         int version,
+        DocumentScope scope,
         DocumentContent content,
         Guid correlationId,
         DateTime createdAtUtc)
     {
+        ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(content);
 
         if (tenantId == Guid.Empty)
@@ -37,6 +39,8 @@ public sealed class Document : ITenantOwned
         {
             throw new ArgumentException("El tipo de documento no es válido.", nameof(documentType));
         }
+
+        scope.EnsureMatches(documentType);
 
         if (string.IsNullOrWhiteSpace(sourceType))
         {
@@ -69,6 +73,9 @@ public sealed class Document : ITenantOwned
         SourceType = sourceType.Trim();
         SourceId = sourceId;
         Version = version;
+        EducationalProgramId = scope.EducationalProgramId;
+        AcademicPeriodId = scope.AcademicPeriodId;
+        TeacherId = scope.TeacherId;
         DataSnapshot = content.DataSnapshot;
         TemplateVersion = content.TemplateVersion;
         LetterheadId = content.LetterheadId;
@@ -83,6 +90,18 @@ public sealed class Document : ITenantOwned
     public string SourceType { get; private set; } = string.Empty;
     public Guid SourceId { get; private set; }
     public int Version { get; private set; }
+
+    // Alcance del oficio para los permisos de consulta (PLAN-09, sección 7). Igual en todas sus versiones.
+    public Guid EducationalProgramId { get; private set; }
+
+    public Guid AcademicPeriodId { get; private set; }
+
+    /// <summary>
+    /// Docente del oficio individual; <c>null</c> en el general.
+    /// </summary>
+    public Guid? TeacherId { get; private set; }
+
+    public DocumentScope Scope => new(EducationalProgramId, AcademicPeriodId, TeacherId);
 
     /// <summary>
     /// Foto de datos de esta versión (JSON). Es lo único que se usa para regenerar el PDF.
@@ -104,16 +123,17 @@ public sealed class Document : ITenantOwned
         DocumentType documentType,
         string sourceType,
         Guid sourceId,
+        DocumentScope scope,
         DocumentContent content,
         Guid correlationId,
         DateTime createdAtUtc)
     {
-        return new Document(tenantId, documentType, sourceType, sourceId, 1, content, correlationId, createdAtUtc);
+        return new Document(tenantId, documentType, sourceType, sourceId, 1, scope, content, correlationId, createdAtUtc);
     }
 
     /// <summary>
-    /// Nueva versión del mismo documento con sus propios datos. La versión vigente pasa a histórico y no se
-    /// modifica su contenido.
+    /// Nueva versión del mismo documento con sus propios datos y el mismo alcance. La versión vigente pasa a
+    /// histórico y no se modifica su contenido.
     /// </summary>
     public Document CreateNextVersion(DocumentContent content, Guid correlationId, DateTime createdAtUtc)
     {
@@ -122,7 +142,7 @@ public sealed class Document : ITenantOwned
             throw new InvalidOperationException("Solo se puede generar una nueva versión a partir de la versión vigente.");
         }
 
-        var next = new Document(TenantId, DocumentType, SourceType, SourceId, Version + 1, content, correlationId, createdAtUtc);
+        var next = new Document(TenantId, DocumentType, SourceType, SourceId, Version + 1, Scope, content, correlationId, createdAtUtc);
 
         Status = DocumentStatus.Superseded;
         SupersededAtUtc = createdAtUtc;

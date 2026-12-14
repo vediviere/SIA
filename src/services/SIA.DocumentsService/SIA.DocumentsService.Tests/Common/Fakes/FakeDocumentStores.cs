@@ -2,6 +2,7 @@ using SIA.DocumentsService.Application.DTOs.Documents;
 using SIA.DocumentsService.Application.Interfaces.DataStores;
 using SIA.DocumentsService.Application.Interfaces.Documents;
 using SIA.DocumentsService.Application.Interfaces.Queries;
+using SIA.DocumentsService.Contracts.Responses.Documents;
 using SIA.DocumentsService.Domain.Documents;
 using SIA.DocumentsService.Domain.Entities;
 using SIA.DocumentsService.Domain.Enums;
@@ -42,6 +43,51 @@ public sealed class FakeDocumentDataStore : IDocumentDataStore, IDocumentQueries
         return Task.FromResult(document is null
             ? null
             : new DocumentContentDto(document.Id, document.DocumentType, document.Version, document.DataSnapshot, document.TemplateVersion, document.LetterheadId));
+    }
+
+    /// <summary>
+    /// Alcance que devuelven las copias locales por cuenta; una cuenta sin entrada no tiene alcance.
+    /// </summary>
+    public Dictionary<Guid, DocumentAccessScope> AccessScopes { get; } = [];
+
+    public Task<DocumentAccessDto?> GetAccessAsync(Guid documentId, CancellationToken cancellationToken)
+    {
+        var document = Documents.SingleOrDefault(item => item.Id == documentId);
+
+        return Task.FromResult(document is null
+            ? null
+            : new DocumentAccessDto(document.Id, document.DocumentType, document.EducationalProgramId, document.TeacherId));
+    }
+
+    public Task<DocumentAccessScope> GetAccessScopeAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(AccessScopes.GetValueOrDefault(userId, DocumentAccessScope.None));
+    }
+
+    public Task<IReadOnlyList<DocumentResponse>> ListAsync(
+        DocumentAccessScope scope,
+        Guid? academicPeriodId,
+        bool includeSuperseded,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<DocumentResponse> result = Documents
+            .Where(document => scope.CanView(document.DocumentType, document.EducationalProgramId, document.TeacherId))
+            .Where(document => academicPeriodId is null || document.AcademicPeriodId == academicPeriodId)
+            .Where(document => includeSuperseded || document.Status == DocumentStatus.Current)
+            .OrderByDescending(document => document.CreatedAtUtc)
+            .Select(document => new DocumentResponse(
+                document.Id,
+                document.DocumentType.ToString(),
+                document.Version,
+                document.Status.ToString(),
+                document.EducationalProgramId,
+                document.AcademicPeriodId,
+                document.TeacherId,
+                document.CreatedAtUtc,
+                document.SupersededAtUtc))
+            .ToList();
+
+        return Task.FromResult(result);
     }
 }
 

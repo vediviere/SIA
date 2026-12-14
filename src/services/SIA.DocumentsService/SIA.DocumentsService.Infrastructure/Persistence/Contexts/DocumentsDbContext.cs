@@ -31,6 +31,8 @@ public sealed class DocumentsDbContext : DbContext, ITenantFilteredDbContext
     // Copias locales de datos de referencia alimentadas por eventos (ADR-04, sección 6).
     public DbSet<PersonReference> PersonReferences => Set<PersonReference>();
 
+    public DbSet<PersonAccountReference> PersonAccountReferences => Set<PersonAccountReference>();
+
     public DbSet<TeacherReference> TeacherReferences => Set<TeacherReference>();
 
     public DbSet<DivisionHeadReference> DivisionHeadReferences => Set<DivisionHeadReference>();
