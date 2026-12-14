@@ -225,7 +225,7 @@ public sealed class DocumentsEndpointTests : IClassFixture<WebApplicationFactory
         var dbContext = scope.ServiceProvider.GetRequiredService<DocumentsDbContext>();
         dbContext.Letterheads.Add(letterhead);
         dbContext.PersonAccountReferences.Add(PersonAccountReference.Create(personId, tenantId, userId, isLinked: true, Now));
-        dbContext.TeacherReferences.Add(TeacherReference.Create(teacherId, tenantId, personId, isActive: true, Now));
+        dbContext.TeacherReferences.Add(TeacherReference.Create(teacherId, tenantId, personId, "Base", isActive: true, Now));
         dbContext.DivisionHeadReferences.Add(DivisionHeadReference.Create(Guid.NewGuid(), tenantId, programId, personId, isActive: true, Now));
         dbContext.Documents.AddRange(own, other, general);
         await dbContext.SaveChangesAsync();

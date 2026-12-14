@@ -152,7 +152,7 @@ public sealed class ReferenceConsumersTests
         await harness.InactivityTask;
 
         await using var dbContext = CreateVerificationContext(database, TenantA);
-        Assert.Single(await dbContext.TeacherReferences.ToListAsync());
+        Assert.Equal("Base", Assert.Single(await dbContext.TeacherReferences.ToListAsync()).ContractType);
         Assert.Single(await dbContext.DivisionHeadReferences.ToListAsync());
         Assert.Equal("Agosto-Diciembre 2026", Assert.Single(await dbContext.AcademicPeriodReferences.ToListAsync()).Name);
         Assert.Single(await dbContext.EducationalProgramReferences.ToListAsync());

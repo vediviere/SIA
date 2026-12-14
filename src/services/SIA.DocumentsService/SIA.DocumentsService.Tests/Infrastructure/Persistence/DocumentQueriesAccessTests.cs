@@ -31,8 +31,8 @@ public sealed class DocumentQueriesAccessTests
         await using (var setup = CreateContext(database, TenantA))
         {
             setup.PersonAccountReferences.Add(PersonAccountReference.Create(personId, TenantA, userId, isLinked: true, Now));
-            setup.TeacherReferences.Add(TeacherReference.Create(teacherId, TenantA, personId, isActive: true, Now));
-            setup.TeacherReferences.Add(TeacherReference.Create(Guid.NewGuid(), TenantA, personId, isActive: false, Now));
+            setup.TeacherReferences.Add(TeacherReference.Create(teacherId, TenantA, personId, "Base", isActive: true, Now));
+            setup.TeacherReferences.Add(TeacherReference.Create(Guid.NewGuid(), TenantA, personId, "Base", isActive: false, Now));
             setup.DivisionHeadReferences.Add(DivisionHeadReference.Create(Guid.NewGuid(), TenantA, programId, personId, isActive: true, Now));
             setup.DivisionHeadReferences.Add(DivisionHeadReference.Create(Guid.NewGuid(), TenantA, Guid.NewGuid(), Guid.NewGuid(), isActive: true, Now));
             await setup.SaveChangesAsync();
@@ -55,7 +55,7 @@ public sealed class DocumentQueriesAccessTests
         await using (var setup = CreateContext(database, TenantA))
         {
             setup.PersonAccountReferences.Add(PersonAccountReference.Create(personId, TenantA, userId, isLinked: false, Now));
-            setup.TeacherReferences.Add(TeacherReference.Create(Guid.NewGuid(), TenantA, personId, isActive: true, Now));
+            setup.TeacherReferences.Add(TeacherReference.Create(Guid.NewGuid(), TenantA, personId, "Base", isActive: true, Now));
             await setup.SaveChangesAsync();
         }
 
@@ -75,7 +75,7 @@ public sealed class DocumentQueriesAccessTests
         await using (var setup = CreateContext(database, TenantB))
         {
             setup.PersonAccountReferences.Add(PersonAccountReference.Create(personId, TenantB, userId, isLinked: true, Now));
-            setup.TeacherReferences.Add(TeacherReference.Create(Guid.NewGuid(), TenantB, personId, isActive: true, Now));
+            setup.TeacherReferences.Add(TeacherReference.Create(Guid.NewGuid(), TenantB, personId, "Base", isActive: true, Now));
             await setup.SaveChangesAsync();
         }
 

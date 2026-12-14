@@ -67,6 +67,7 @@ public sealed class TeacherReferenceConfiguration : IEntityTypeConfiguration<Tea
         builder.ConfigureReference("TeacherReferences", "TeacherId");
 
         builder.Property(teacher => teacher.PersonId).IsRequired();
+        builder.Property(teacher => teacher.ContractType).HasMaxLength(TeacherReference.ContractTypeMaxLength).IsRequired();
     }
 }
 

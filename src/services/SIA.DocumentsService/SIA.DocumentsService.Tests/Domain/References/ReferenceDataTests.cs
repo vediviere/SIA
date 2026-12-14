@@ -82,7 +82,25 @@ public sealed class ReferenceDataTests
     [Fact]
     public void TeacherReference_WithoutPerson_ShouldThrow()
     {
-        Assert.Throws<ArgumentException>(() => TeacherReference.Create(Guid.NewGuid(), TenantId, Guid.Empty, true, Earlier));
+        Assert.Throws<ArgumentException>(() => TeacherReference.Create(Guid.NewGuid(), TenantId, Guid.Empty, "Base", true, Earlier));
+    }
+
+    [Fact]
+    public void TeacherReference_WithoutContractType_ShouldThrow()
+    {
+        Assert.Throws<ArgumentException>(() => TeacherReference.Create(Guid.NewGuid(), TenantId, Guid.NewGuid(), " ", true, Earlier));
+    }
+
+    [Fact]
+    public void TeacherReference_WithOlderEvent_ShouldKeepContractType()
+    {
+        var personId = Guid.NewGuid();
+        var teacher = TeacherReference.Create(Guid.NewGuid(), TenantId, personId, "Profesor de Asignatura B", true, Earlier);
+
+        var applied = teacher.Apply(personId, "Profesor de Asignatura A", true, Earlier.AddDays(-1));
+
+        Assert.False(applied);
+        Assert.Equal("Profesor de Asignatura B", teacher.ContractType);
     }
 
     [Fact]

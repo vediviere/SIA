@@ -28,12 +28,13 @@ public sealed class SyncTeacherReferenceUseCase
                 command.TeacherId,
                 command.TenantId,
                 command.PersonId,
+                command.ContractType,
                 command.IsActive,
                 command.OccurredAtUtc);
 
             await _dataStore.AddAsync(teacher, cancellationToken);
         }
-        else if (!teacher.Apply(command.PersonId, command.IsActive, command.OccurredAtUtc))
+        else if (!teacher.Apply(command.PersonId, command.ContractType, command.IsActive, command.OccurredAtUtc))
         {
             return false;
         }

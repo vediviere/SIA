@@ -43,6 +43,8 @@ internal static class SampleDocumentData
             new EducationalProgramData("ISC", "Ingeniería en Sistemas Computacionales"),
             new PersonData("José Íñiguez Peña", "Dr."),
             new PersonData(teacher, "Mtra."),
+            "JDISC/001/2026",
+            "Profesor de Asignatura B",
             [
                 new SubjectAssignmentData(teacher, "SCD-1020", "Programación Orientada a Objetos", "3A", 3, 2, 5),
                 new SubjectAssignmentData(teacher, "AED-1026", "Estructura de Datos", "3B", 2, 3, 5),
@@ -60,6 +62,8 @@ internal static class SampleDocumentData
             Period,
             new EducationalProgramData("ISC", "Ingeniería en Sistemas Computacionales"),
             new PersonData("José Íñiguez Peña", "Dr."),
+            null,
+            null,
             null,
             [
                 new SubjectAssignmentData("Ana María Núñez López", "SCD-1020", "Programación Orientada a Objetos", "3A", 3, 2, 5),

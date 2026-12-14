@@ -25,6 +25,7 @@ public sealed record SyncTeacherReferenceCommand(
     Guid TenantId,
     Guid TeacherId,
     Guid PersonId,
+    string ContractType,
     bool IsActive,
     DateTime OccurredAtUtc);
 

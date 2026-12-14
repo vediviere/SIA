@@ -61,18 +61,28 @@ El PDF se genera al descargar a partir de la **foto de datos** y del membrete vi
 
 | Pieza | Capa | Detalle |
 |---|---|---|
-| `AcademicLoadDocumentData` | Domain | Foto de datos del oficio (PLAN-09, sección 5): institución, periodo y sus fechas, programa, Jefe de División, docente (solo individual), asignaturas y actividades de apoyo. Valida que el oficio no salga incompleto. |
+| `AcademicLoadDocumentData` | Domain | Foto de datos del oficio (PLAN-09, sección 5): institución, periodo y sus fechas, programa, Jefe de División, docente, número de oficio y tipo de contratación (solo individual), asignaturas y actividades de apoyo. Valida que el oficio no salga incompleto. El formato 2 de la foto agregó el número y el tipo de contratación; las de formato 1 se siguen leyendo. |
 | `AcademicLoadTotals` | Domain | Totales del PLAN-09: frente a grupo = teóricas + prácticas; total = frente a grupo + apoyo; los créditos van aparte y no se suman a las horas. |
 | `IAcademicLoadDocumentRenderer` | Application | Genera el PDF con una versión de plantilla concreta. |
 | `IDocumentDataSerializer` | Application | Guarda y lee la foto en JSON (`schemaVersion`, enums como texto). Al leer, se vuelven a validar los datos. |
 | `MigraDocAcademicLoadRenderer` | Infrastructure | PDFsharp-MigraDoc 6.2.4 (MIT, versión fijada; ADR-04, sección 7). |
-| `AcademicLoadTemplateV1` | Infrastructure | Diseño provisional del oficio individual y del general. El formato institucional de referencia será la versión 2; la v1 no se modifica. |
+| `AcademicLoadTemplateV1` | Infrastructure | Diseño provisional del oficio individual y del general. Se conserva para regenerar lo que se emitió con ella; no se modifica. |
+| `AcademicLoadTemplateV2` | Infrastructure | Plantilla vigente, basada en el formato institucional de referencia. Ver "Plantilla v2". |
 | `DocumentFontResolver` | Infrastructure | Liberation Sans (SIL OFL 1.1, licencia en `Documents/Fonts`) incrustada en el ensamblado; no depende de las fuentes del servidor. |
 
 Casos de uso:
 
 * `RegisterAcademicLoadDocumentUseCase`: guarda una versión con su foto, la plantilla vigente y el membrete vigente en la fecha de emisión. Sin membrete vigente no se registra nada (`409`). Si la foto, el membrete y la plantilla son iguales a los de la versión vigente, no crea otra versión; si cambian, crea la siguiente y la anterior queda como histórico. Lo invocará el consumidor del evento de carga oficializada.
 * `RenderDocumentUseCase`: regenera el PDF de una versión solo con lo guardado (su foto, su plantilla y su membrete). No usa datos actuales; si el membrete de esa versión no existe, no lo sustituye por otro. No autoriza: lo usa `DownloadDocumentUseCase` después de comprobar el permiso.
+
+### Plantilla v2
+
+* Conserva el orden y los textos del oficio en papel. Se aparta de él donde el PLAN-09 lo pide: muestra el periodo, y las horas teóricas, las prácticas y los créditos van en columnas separadas.
+* **Oficio individual:** lleva el número de oficio capturado en la carga y el tipo de contratación del docente. La fecha límite del programa de trabajo es la misma que la de la instrumentación didáctica.
+* **Oficio general:** usa el mismo estilo y no lleva número.
+* No incluye copias (c.c.p.): los oficios son solo para el docente y el Jefe de División.
+* **Membrete:** los logos, la dirección y la leyenda del año van en las imágenes. La cabecera se ajusta a 17.6 cm de ancho y 3.5 cm de alto como máximo; el pie, a 2.5 cm de alto. Si la imagen está dañada, el PDF no se genera.
+* **Limitación:** las áreas (Dirección General, Subdirección Académica) y el lema son texto fijo de la plantilla. Antes de dar de alta otra institución deben pasar a ser datos del tenant.
 
 ## Consulta y descarga de oficios (DOC-02, SIA-181)
 
@@ -106,7 +116,7 @@ Reglas:
 * Todo se limita al tenant del token (filtro global del ADR-03).
 * El frontend llega a estos endpoints por los BFF (TeacherBff usa las rutas `me` en TBFF-04, SIA-182; AdminBff pendiente).
 
-Para revisar el diseño a mano, define `SIA_DOCUMENTS_SAMPLE_DIR` al correr las pruebas y se guardan `oficio-individual.pdf` y `oficio-general.pdf` en esa carpeta.
+Para revisar el diseño a mano, define `SIA_DOCUMENTS_SAMPLE_DIR` al correr las pruebas y se guardan en esa carpeta `oficio-individual.pdf`, `oficio-individual-carga-grande.pdf` y `oficio-general.pdf`, con datos ficticios.
 
 ## Membretes por tenant y vigencia (DOC-02, SIA-181)
 
@@ -137,7 +147,7 @@ Para armar la foto de datos sin llamar a otros servicios, DocumentsService guard
 |---|---|---|
 | `PersonReferences` | `PersonCreated` / `PersonUpdated` (AcademicStaff) | Nombre, apellidos y grado académico. No se copian correo, teléfono ni número de empleado |
 | `PersonAccountReferences` | `PersonAccountLinked` / `PersonAccountUnlinked` (AcademicStaff, PLAN-11) | Persona → cuenta (`UserId`); `IsActive` indica si el vínculo está vigente. Solo se usa para los permisos de consulta |
-| `TeacherReferences` | `TeacherCreated` / `TeacherUpdated` (AcademicStaff) | Docente → persona |
+| `TeacherReferences` | `TeacherCreated` / `TeacherUpdated` (AcademicStaff) | Docente → persona y tipo de contratación. Las copias anteriores a esta columna la tienen vacía hasta el siguiente evento del docente |
 | `DivisionHeadReferences` | `DivisionHeadCreated` / `DivisionHeadUpdated` (AcademicStaff) | Jefe de División → programa y persona |
 | `AcademicPeriodReferences` | `AcademicPeriodCreated` / `AcademicPeriodUpdated` (Academic) | Clave, nombre, inicio, fin y fechas del oficio (instrumentación, parciales y actas) |
 | `EducationalProgramReferences` | `EducationalProgramCreated` / `EducationalProgramUpdated` (Academic) | Clave, nombre y nivel |

@@ -76,11 +76,34 @@ public sealed class SyncReferenceUseCasesTests
         var teacherId = Guid.NewGuid();
         var personId = Guid.NewGuid();
 
-        await useCase.ExecuteAsync(new SyncTeacherReferenceCommand(TenantId, teacherId, personId, true, Earlier), CancellationToken.None);
+        await useCase.ExecuteAsync(
+            new SyncTeacherReferenceCommand(TenantId, teacherId, personId, "Profesor de Asignatura A", true, Earlier),
+            CancellationToken.None);
 
         var teacher = Assert.IsType<TeacherReference>(Assert.Single(dataStore.References));
         Assert.Equal(teacherId, teacher.Id);
         Assert.Equal(personId, teacher.PersonId);
+        Assert.Equal("Profesor de Asignatura A", teacher.ContractType);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_WithNewerTeacherEvent_ShouldUpdateContractType()
+    {
+        var dataStore = new FakeReferenceDataStore();
+        var useCase = new SyncTeacherReferenceUseCase(dataStore);
+        var teacherId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        await useCase.ExecuteAsync(
+            new SyncTeacherReferenceCommand(TenantId, teacherId, personId, "Profesor de Asignatura A", true, Earlier),
+            CancellationToken.None);
+
+        var applied = await useCase.ExecuteAsync(
+            new SyncTeacherReferenceCommand(TenantId, teacherId, personId, "Profesor de Asignatura B", true, Earlier.AddDays(1)),
+            CancellationToken.None);
+
+        Assert.True(applied);
+        var teacher = Assert.IsType<TeacherReference>(Assert.Single(dataStore.References));
+        Assert.Equal("Profesor de Asignatura B", teacher.ContractType);
     }
 
     [Fact]
