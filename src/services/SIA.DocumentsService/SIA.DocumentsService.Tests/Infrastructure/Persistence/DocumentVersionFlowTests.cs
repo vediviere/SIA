@@ -4,6 +4,7 @@ using SIA.BuildingBlocks.Infrastructure.Tenancy;
 using SIA.DocumentsService.Application.UseCases.Documents;
 using SIA.DocumentsService.Application.DTOs.Documents;
 using SIA.DocumentsService.Domain.Entities;
+using SIA.DocumentsService.Domain.Enums;
 using SIA.DocumentsService.Infrastructure.Documents;
 using SIA.DocumentsService.Infrastructure.Persistence.Contexts;
 using SIA.DocumentsService.Infrastructure.Persistence.DataStores;
@@ -43,7 +44,7 @@ public sealed class DocumentVersionFlowTests
                 Clock);
 
             registered = await useCase.ExecuteAsync(
-                new RegisterAcademicLoadDocumentCommand(TenantId, "AcademicLoad", Guid.NewGuid(), SampleDocumentData.Individual(), Guid.NewGuid()),
+                new RegisterAcademicLoadDocumentCommand(TenantId, "AcademicLoad", Guid.NewGuid(), SampleDocumentData.ScopeFor(DocumentType.AcademicLoadIndividual), SampleDocumentData.Individual(), Guid.NewGuid()),
                 CancellationToken.None);
         }
 
@@ -64,7 +65,7 @@ public sealed class DocumentVersionFlowTests
     {
         var database = Guid.NewGuid().ToString();
         var otherTenant = Guid.NewGuid();
-        var document = Document.CreateFirstVersion(otherTenant, SIA.DocumentsService.Domain.Enums.DocumentType.AcademicLoadIndividual, "AcademicLoad", Guid.NewGuid(), new DocumentContent("{}", 1, Guid.NewGuid()), Guid.NewGuid(), Clock.GetUtcNow().UtcDateTime);
+        var document = Document.CreateFirstVersion(otherTenant, SIA.DocumentsService.Domain.Enums.DocumentType.AcademicLoadIndividual, "AcademicLoad", Guid.NewGuid(), SampleDocumentData.ScopeFor(SIA.DocumentsService.Domain.Enums.DocumentType.AcademicLoadIndividual), new DocumentContent("{}", 1, Guid.NewGuid()), Guid.NewGuid(), Clock.GetUtcNow().UtcDateTime);
 
         await using (var setup = CreateContext(database, otherTenant))
         {

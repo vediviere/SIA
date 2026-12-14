@@ -1,10 +1,25 @@
 using SIA.DocumentsService.Domain.Documents;
+using SIA.DocumentsService.Domain.Entities;
 using SIA.DocumentsService.Domain.Enums;
 
 namespace SIA.DocumentsService.Tests.Common;
 
 internal static class SampleDocumentData
 {
+    public static readonly Guid ProgramId = Guid.Parse("6f3c2a1e-0d6b-4b5e-9a51-1c2d3e4f5a61");
+    public static readonly Guid PeriodId = Guid.Parse("7a4d3b2f-1e7c-4c6f-8b62-2d3e4f5a6b72");
+    public static readonly Guid TeacherId = Guid.Parse("8b5e4c30-2f8d-4d70-9c73-3e4f5a6b7c83");
+
+    /// <summary>
+    /// Alcance de prueba coherente con el tipo: el individual lleva docente y el general no.
+    /// </summary>
+    public static DocumentScope ScopeFor(DocumentType documentType)
+    {
+        return documentType == DocumentType.AcademicLoadIndividual
+            ? new DocumentScope(ProgramId, PeriodId, TeacherId)
+            : new DocumentScope(ProgramId, PeriodId, null);
+    }
+
     public static readonly DocumentPeriodData Period = new(
         "2026-2",
         "Agosto-Diciembre 2026",

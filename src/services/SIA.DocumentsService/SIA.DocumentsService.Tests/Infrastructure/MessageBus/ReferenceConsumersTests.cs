@@ -159,6 +159,48 @@ public sealed class ReferenceConsumersTests
         Assert.Equal(5, Assert.Single(await dbContext.SubjectReferences.ToListAsync()).Credits);
     }
 
+    [Fact]
+    public async Task PersonAccountLinkedThenUnlinked_ShouldKeepInactiveLinkInEventTenant()
+    {
+        var database = Guid.NewGuid().ToString();
+        var personId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        await using var provider = CreateServiceProvider(database);
+        var harness = provider.GetRequiredService<ITestHarness>();
+        await harness.Start();
+
+        await PublishAsync(harness, new PersonAccountLinkedIntegrationEvent
+        {
+            EventId = Guid.NewGuid(), CorrelationId = Guid.NewGuid(), OccurredAtUtc = Earlier, TenantId = TenantA,
+            PersonId = personId, UserId = userId, LinkedByUserId = Guid.NewGuid()
+        });
+        Assert.True(await harness.Consumed.Any<PersonAccountLinkedIntegrationEvent>());
+
+        await using (var linkedContext = CreateVerificationContext(database, TenantA))
+        {
+            var linked = Assert.Single(await linkedContext.PersonAccountReferences.ToListAsync());
+            Assert.Equal(personId, linked.Id);
+            Assert.Equal(userId, linked.UserId);
+            Assert.True(linked.IsActive);
+        }
+
+        await PublishAsync(harness, new PersonAccountUnlinkedIntegrationEvent
+        {
+            EventId = Guid.NewGuid(), CorrelationId = Guid.NewGuid(), OccurredAtUtc = Later, TenantId = TenantA,
+            PersonId = personId, UserId = userId, UnlinkedByUserId = Guid.NewGuid()
+        });
+        Assert.True(await harness.Consumed.Any<PersonAccountUnlinkedIntegrationEvent>());
+        await harness.InactivityTask;
+
+        await using var dbContext = CreateVerificationContext(database, TenantA);
+        var account = Assert.Single(await dbContext.PersonAccountReferences.ToListAsync());
+        Assert.False(account.IsActive);
+        Assert.Equal(Later, account.SourceOccurredAtUtc);
+
+        await using var tenantBContext = CreateVerificationContext(database, TenantB);
+        Assert.Empty(await tenantBContext.PersonAccountReferences.ToListAsync());
+    }
+
     private static Task PublishAsync<T>(ITestHarness harness, T message)
         where T : class
     {
@@ -197,6 +239,7 @@ public sealed class ReferenceConsumersTests
             .AddScoped<IInboxStore, InboxStore>()
             .AddScoped<IReferenceDataStore, ReferenceDataStore>()
             .AddScoped<SyncPersonReferenceUseCase>()
+            .AddScoped<SyncPersonAccountReferenceUseCase>()
             .AddScoped<SyncTeacherReferenceUseCase>()
             .AddScoped<SyncDivisionHeadReferenceUseCase>()
             .AddScoped<SyncAcademicPeriodReferenceUseCase>()
@@ -204,7 +247,11 @@ public sealed class ReferenceConsumersTests
             .AddScoped<SyncSubjectReferenceUseCase>()
             .AddMassTransitTestHarness(configurator =>
             {
+                // Con el valor por omisión (1.2 s) el harness puede darse por inactivo antes de consumir el
+                // siguiente mensaje cuando la suite completa corre en paralelo, y Consumed.Any devuelve false.
+                configurator.SetTestTimeouts(testInactivityTimeout: TimeSpan.FromSeconds(3));
                 configurator.AddConsumer<PersonReferenceConsumer>();
+                configurator.AddConsumer<PersonAccountReferenceConsumer>();
                 configurator.AddConsumer<TeacherReferenceConsumer>();
                 configurator.AddConsumer<DivisionHeadReferenceConsumer>();
                 configurator.AddConsumer<AcademicPeriodReferenceConsumer>();

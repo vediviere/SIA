@@ -32,6 +32,7 @@ Primer caso de uso: documentos oficiales de carga académica aprobada (PLAN-09, 
 | `DocumentType` | `AcademicLoadIndividual` o `AcademicLoadGeneral` (PLAN-09) |
 | `SourceType`, `SourceId` | Recurso de negocio que originó el documento (p. ej. `AcademicLoad` y su Id) |
 | `Version`, `Status` | Versión del documento; `Current` o `Superseded` |
+| `EducationalProgramId`, `AcademicPeriodId`, `TeacherId` | Alcance para los permisos de consulta (PLAN-09, sección 7). `TeacherId` solo en el oficio individual. Es el mismo en todas las versiones |
 | `DataSnapshot` | Foto de datos de esa versión en JSON (ADR-04, sección 2.1) |
 | `TemplateVersion` | Versión de plantilla con la que se emitió (ADR-04, sección 2.3) |
 | `LetterheadId` | Membrete vigente en la fecha de emisión; no se puede borrar mientras un documento lo use |
@@ -71,7 +72,36 @@ El PDF se genera al descargar a partir de la **foto de datos** y del membrete vi
 Casos de uso:
 
 * `RegisterAcademicLoadDocumentUseCase`: guarda una versión con su foto, la plantilla vigente y el membrete vigente en la fecha de emisión. Sin membrete vigente no se registra nada (`409`). Si la foto, el membrete y la plantilla son iguales a los de la versión vigente, no crea otra versión; si cambian, crea la siguiente y la anterior queda como histórico. Lo invocará el consumidor del evento de carga oficializada.
-* `RenderDocumentUseCase`: regenera el PDF de una versión solo con lo guardado (su foto, su plantilla y su membrete). No usa datos actuales; si el membrete de esa versión no existe, no lo sustituye por otro. La autorización por rol y ámbito (PLAN-09, sección 7) la aplicará el endpoint de descarga.
+* `RenderDocumentUseCase`: regenera el PDF de una versión solo con lo guardado (su foto, su plantilla y su membrete). No usa datos actuales; si el membrete de esa versión no existe, no lo sustituye por otro. No autoriza: lo usa `DownloadDocumentUseCase` después de comprobar el permiso.
+
+## Consulta y descarga de oficios (DOC-02, SIA-181)
+
+| Endpoint | Uso |
+|---|---|
+| `GET api/documents` | Oficios que el usuario puede consultar, del más reciente al más antiguo. Filtros opcionales: `academicPeriodId` e `includeSuperseded` (por omisión solo la versión vigente; con `true` agrega las históricas, RF-14 y RF-21) |
+| `GET api/documents/{documentId}/pdf` | PDF de una versión, generado al momento (ADR-04). `404` si no existe o si el usuario no puede consultarla; `409` si falta el membrete con que se emitió |
+
+Permisos (PLAN-09, sección 7):
+
+| Rol del token | Puede consultar |
+|---|---|
+| `Teacher` | Solo los oficios **individuales** cuyo docente es él (RF-11) |
+| `DivisionHead` | Los oficios individuales y generales de los programas que tiene asociados (RF-09, RF-10 y RF-12) |
+| Cualquier otro (incluido `Administrator`) | Nada: `403` |
+
+Cómo se sabe quién es el usuario, sin llamar a otros servicios:
+
+1. El `sub` del token se busca en `PersonAccountReferences` (vínculo cuenta → persona de PLAN-11, alimentado por `PersonAccountLinked` / `PersonAccountUnlinked` de AcademicStaff). Solo cuenta el vínculo vigente.
+2. De esa persona salen sus docentes activos (`TeacherReferences`) y los programas donde es Jefe de División activo (`DivisionHeadReferences`).
+3. Cada parte se usa solo si el token trae el rol correspondiente: una persona que es docente pero entra sin el rol `Teacher` no ve sus oficios por esa vía.
+
+Reglas:
+
+* No se reciben identificadores de docente ni de programa por la ruta: el alcance sale siempre de la cuenta del token.
+* Un documento ajeno responde `404`, igual que uno inexistente, para no revelar que existe.
+* El permiso del Jefe de División se evalúa con sus programas **actuales**: si deja de serlo, deja de ver los oficios de ese programa, incluidos los históricos.
+* Todo se limita al tenant del token (filtro global del ADR-03).
+* El frontend llega a estos endpoints por los BFF (TeacherBff en TBFF-04, SIA-182; AdminBff pendiente).
 
 Para revisar el diseño a mano, define `SIA_DOCUMENTS_SAMPLE_DIR` al correr las pruebas y se guardan `oficio-individual.pdf` y `oficio-general.pdf` en esa carpeta.
 
@@ -103,6 +133,7 @@ Para armar la foto de datos sin llamar a otros servicios, DocumentsService guard
 | Tabla | Eventos que la alimentan | Datos |
 |---|---|---|
 | `PersonReferences` | `PersonCreated` / `PersonUpdated` (AcademicStaff) | Nombre, apellidos y grado académico. No se copian correo, teléfono ni número de empleado |
+| `PersonAccountReferences` | `PersonAccountLinked` / `PersonAccountUnlinked` (AcademicStaff, PLAN-11) | Persona → cuenta (`UserId`); `IsActive` indica si el vínculo está vigente. Solo se usa para los permisos de consulta |
 | `TeacherReferences` | `TeacherCreated` / `TeacherUpdated` (AcademicStaff) | Docente → persona |
 | `DivisionHeadReferences` | `DivisionHeadCreated` / `DivisionHeadUpdated` (AcademicStaff) | Jefe de División → programa y persona |
 | `AcademicPeriodReferences` | `AcademicPeriodCreated` / `AcademicPeriodUpdated` (Academic) | Clave, nombre, inicio, fin y fechas del oficio (instrumentación, parciales y actas) |

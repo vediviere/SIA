@@ -68,6 +68,9 @@ namespace SIA.DocumentsService.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("DocumentId");
 
+                    b.Property<Guid>("AcademicPeriodId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("CorrelationId")
                         .HasColumnType("uniqueidentifier");
 
@@ -82,6 +85,9 @@ namespace SIA.DocumentsService.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("EducationalProgramId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("LetterheadId")
                         .HasColumnType("uniqueidentifier");
@@ -102,6 +108,9 @@ namespace SIA.DocumentsService.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("SupersededAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<Guid?>("TeacherId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("TemplateVersion")
                         .HasColumnType("int");
 
@@ -114,6 +123,10 @@ namespace SIA.DocumentsService.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("LetterheadId");
+
+                    b.HasIndex("TenantId", "TeacherId");
+
+                    b.HasIndex("TenantId", "EducationalProgramId", "AcademicPeriodId");
 
                     b.HasIndex("TenantId", "SourceType", "SourceId");
 
@@ -277,6 +290,33 @@ namespace SIA.DocumentsService.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId");
 
                     b.ToTable("EducationalProgramReferences", (string)null);
+                });
+
+            modelBuilder.Entity("SIA.DocumentsService.Domain.References.PersonAccountReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("PersonId");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("SourceOccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId");
+
+                    b.HasIndex("TenantId", "UserId");
+
+                    b.ToTable("PersonAccountReferences", (string)null);
                 });
 
             modelBuilder.Entity("SIA.DocumentsService.Domain.References.PersonReference", b =>

@@ -34,6 +34,17 @@ public sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(document => document.Version)
             .IsRequired();
 
+        // Alcance para los permisos de consulta (PLAN-09, sección 7).
+        builder.Property(document => document.EducationalProgramId)
+            .IsRequired();
+
+        builder.Property(document => document.AcademicPeriodId)
+            .IsRequired();
+
+        builder.Property(document => document.TeacherId);
+
+        builder.Ignore(document => document.Scope);
+
         // Foto de datos en JSON (unos KB por versión; ADR-04, sección 2.1).
         builder.Property(document => document.DataSnapshot)
             .IsRequired();
@@ -75,5 +86,9 @@ public sealed class DocumentConfiguration : IEntityTypeConfiguration<Document>
             .IsUnique();
 
         builder.HasIndex(document => new { document.TenantId, document.SourceType, document.SourceId });
+
+        // Consultas del docente (sus oficios) y del Jefe de División (oficios de sus programas).
+        builder.HasIndex(document => new { document.TenantId, document.TeacherId });
+        builder.HasIndex(document => new { document.TenantId, document.EducationalProgramId, document.AcademicPeriodId });
     }
 }

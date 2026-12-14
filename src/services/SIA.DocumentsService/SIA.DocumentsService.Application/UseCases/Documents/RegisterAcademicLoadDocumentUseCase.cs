@@ -38,6 +38,7 @@ public sealed class RegisterAcademicLoadDocumentUseCase
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(command.Data);
+        ArgumentNullException.ThrowIfNull(command.Scope);
 
         var letterhead = await _letterheadQueries.GetEffectiveAsync(command.Data.IssuedOn, cancellationToken)
             ?? throw new LetterheadNotAvailableException(command.Data.IssuedOn);
@@ -61,6 +62,7 @@ public sealed class RegisterAcademicLoadDocumentUseCase
                 command.Data.DocumentType,
                 command.SourceType,
                 command.SourceId,
+                command.Scope,
                 content,
                 command.CorrelationId,
                 now)

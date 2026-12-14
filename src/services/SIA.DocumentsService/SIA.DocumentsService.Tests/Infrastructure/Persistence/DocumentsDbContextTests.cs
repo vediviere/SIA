@@ -3,6 +3,7 @@ using SIA.BuildingBlocks.Infrastructure.Tenancy;
 using SIA.DocumentsService.Domain.Entities;
 using SIA.DocumentsService.Domain.Enums;
 using SIA.DocumentsService.Infrastructure.Persistence.Contexts;
+using SIA.DocumentsService.Tests.Common;
 using SIA.DocumentsService.Tests.Common.Fakes;
 
 namespace SIA.DocumentsService.Tests.Infrastructure.Persistence;
@@ -106,6 +107,6 @@ public sealed class DocumentsDbContextTests
 
     private static Document CreateDocument(Guid tenantId)
     {
-        return Document.CreateFirstVersion(tenantId, DocumentType.AcademicLoadIndividual, "AcademicLoad", Guid.NewGuid(), Content, Guid.NewGuid(), Now);
+        return Document.CreateFirstVersion(tenantId, DocumentType.AcademicLoadIndividual, "AcademicLoad", Guid.NewGuid(), SampleDocumentData.ScopeFor(DocumentType.AcademicLoadIndividual), Content, Guid.NewGuid(), Now);
     }
 }
