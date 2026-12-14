@@ -75,11 +75,63 @@ public sealed class DocumentsController : ControllerBase
         return File(document.Content, RenderedDocumentDto.ContentType, document.FileName);
     }
 
+    /// <summary>
+    /// Oficios individuales del docente autenticado, aunque la cuenta también sea Jefe de División (PLAN-09,
+    /// RF-11). Mismos filtros y orden que la consulta general.
+    /// </summary>
+    [Authorize(Roles = TeacherRole)]
+    [HttpGet("me")]
+    [ProducesResponseType(typeof(IReadOnlyList<DocumentResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IReadOnlyList<DocumentResponse>>> GetMineAsync(
+        [FromQuery] Guid? academicPeriodId,
+        [FromQuery] bool includeSuperseded,
+        CancellationToken cancellationToken)
+    {
+        HttpContext.UseCorrelationId();
+        RequireTenant();
+
+        return Ok(await _getDocumentsUseCase.ExecuteAsync(GetTeacherViewer(), academicPeriodId, includeSuperseded, cancellationToken));
+    }
+
+    /// <summary>
+    /// PDF de un oficio individual del docente autenticado. Responde 404 si no existe o si no es suyo, aunque la
+    /// cuenta pueda consultarlo como Jefe de División.
+    /// </summary>
+    [Authorize(Roles = TeacherRole)]
+    [HttpGet("me/{documentId:guid}/pdf")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> DownloadMineAsync([FromRoute] Guid documentId, CancellationToken cancellationToken)
+    {
+        HttpContext.UseCorrelationId();
+        RequireTenant();
+
+        var document = await _downloadUseCase.ExecuteAsync(GetTeacherViewer(), documentId, cancellationToken);
+
+        return File(document.Content, RenderedDocumentDto.ContentType, document.FileName);
+    }
+
     private DocumentViewer GetViewer()
     {
-        var userId = HttpContext.GetUserId() ?? throw new UnauthorizedAccessException();
+        return new DocumentViewer(GetUserId(), User.IsInRole(TeacherRole), User.IsInRole(DivisionHeadRole));
+    }
 
-        return new DocumentViewer(userId, User.IsInRole(TeacherRole), User.IsInRole(DivisionHeadRole));
+    /// <summary>
+    /// Limita el alcance al de docente: ignora el rol de Jefe de División que pueda traer el token.
+    /// </summary>
+    private DocumentViewer GetTeacherViewer()
+    {
+        return new DocumentViewer(GetUserId(), IsTeacher: true, IsDivisionHead: false);
+    }
+
+    private Guid GetUserId()
+    {
+        return HttpContext.GetUserId() ?? throw new UnauthorizedAccessException();
     }
 
     private Guid RequireTenant()

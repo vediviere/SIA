@@ -80,6 +80,8 @@ Casos de uso:
 |---|---|
 | `GET api/documents` | Oficios que el usuario puede consultar, del más reciente al más antiguo. Filtros opcionales: `academicPeriodId` e `includeSuperseded` (por omisión solo la versión vigente; con `true` agrega las históricas, RF-14 y RF-21) |
 | `GET api/documents/{documentId}/pdf` | PDF de una versión, generado al momento (ADR-04). `404` si no existe o si el usuario no puede consultarla; `409` si falta el membrete con que se emitió |
+| `GET api/documents/me` | Solo los oficios individuales del docente autenticado, con los mismos filtros. Requiere el rol `Teacher` |
+| `GET api/documents/me/{documentId}/pdf` | PDF de un oficio individual propio. Responde `404` si no es suyo, aunque la cuenta pueda verlo como Jefe de División. Requiere el rol `Teacher` |
 
 Permisos (PLAN-09, sección 7):
 
@@ -97,11 +99,12 @@ Cómo se sabe quién es el usuario, sin llamar a otros servicios:
 
 Reglas:
 
+* **Docente que también es Jefe de División:** `api/documents` suma los dos alcances, así que incluye oficios de otros docentes de sus programas. Las rutas `api/documents/me` usan solo el alcance de docente; son las que debe usar el portal docente.
 * No se reciben identificadores de docente ni de programa por la ruta: el alcance sale siempre de la cuenta del token.
 * Un documento ajeno responde `404`, igual que uno inexistente, para no revelar que existe.
 * El permiso del Jefe de División se evalúa con sus programas **actuales**: si deja de serlo, deja de ver los oficios de ese programa, incluidos los históricos.
 * Todo se limita al tenant del token (filtro global del ADR-03).
-* El frontend llega a estos endpoints por los BFF (TeacherBff en TBFF-04, SIA-182; AdminBff pendiente).
+* El frontend llega a estos endpoints por los BFF (TeacherBff usa las rutas `me` en TBFF-04, SIA-182; AdminBff pendiente).
 
 Para revisar el diseño a mano, define `SIA_DOCUMENTS_SAMPLE_DIR` al correr las pruebas y se guardan `oficio-individual.pdf` y `oficio-general.pdf` en esa carpeta.
 
