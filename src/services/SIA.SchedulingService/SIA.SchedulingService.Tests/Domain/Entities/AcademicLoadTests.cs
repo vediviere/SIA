@@ -113,7 +113,7 @@ public sealed class AcademicLoadTests
 
     var academicLoad = new AcademicLoad(tenantId, proposalId, teacherId, divisionHeadId, academicPeriodId, "OF-2026-001", newProposedDate, 10, 5, newAssignmentDate);
 
-    academicLoad.Update("OF-2026-002", newProposedDate, newAssignmentDate, 10, 5);
+    academicLoad.Update("OF-2026-002", newProposedDate, newAssignmentDate);
 
     Assert.Equal(tenantId, academicLoad.TenantId);
     Assert.Equal(proposalId, academicLoad.ProposalId);
@@ -132,7 +132,7 @@ public sealed class AcademicLoadTests
   public void Update_EmptyOfficialLetterNumber_ThrowArgumentException()
   {
     var academicLoad = new AcademicLoad(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "OF-2026-001", DateTime.UtcNow, 10, 5, DateTime.UtcNow);
-    Assert.Throws<ArgumentException>(() => academicLoad.Update("", DateTime.UtcNow, DateTime.UtcNow, 10, 5));
+    Assert.Throws<ArgumentException>(() => academicLoad.Update("", DateTime.UtcNow, DateTime.UtcNow));
   }
 
   [Fact]

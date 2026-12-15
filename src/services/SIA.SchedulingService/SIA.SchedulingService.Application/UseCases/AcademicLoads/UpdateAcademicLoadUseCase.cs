@@ -30,7 +30,7 @@ public sealed class UpdateAcademicLoadUseCase
 
     await _proposalValidator.EnsureEditableAsync(academicLoad, cancellationToken);
 
-    academicLoad.Update(request.OfficialLetterNumber, request.ProposedDate, request.AssignmentDate, request.ClassHours, request.SupportHours);
+    academicLoad.Update(request.OfficialLetterNumber, request.ProposedDate, request.AssignmentDate);
 
     var integrationEvent = new AcademicLoadUpdatedIntegrationEvent
     {

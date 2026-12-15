@@ -26,8 +26,6 @@ public sealed class UpdateAcademicLoadUseCaseTests
       OfficialLetterNumber = "  OF-NEW-200  ",
       ProposedDate = DateTime.UtcNow,
       AssignmentDate = DateTime.UtcNow,
-      ClassHours = 15,
-      SupportHours = 5,
     };
 
     var response = await useCase.ExecuteAsync(tenantId, existingLoad.Id, request, correlationId, CancellationToken.None);
@@ -79,9 +77,7 @@ public sealed class UpdateAcademicLoadUseCaseTests
         {
             OfficialLetterNumber = "OF-NEW-200",
             ProposedDate = DateTime.UtcNow,
-            AssignmentDate = DateTime.UtcNow,
-            ClassHours = 10,
-            SupportHours = 10
+            AssignmentDate = DateTime.UtcNow
         };
 
         await Assert.ThrowsAsync<AcademicLoadNotFoundException>(() =>
@@ -107,9 +103,7 @@ public sealed class UpdateAcademicLoadUseCaseTests
     {
       OfficialLetterNumber = "OF-NEW-200",
       ProposedDate = DateTime.UtcNow,
-      AssignmentDate = DateTime.UtcNow,
-      ClassHours = 10,
-      SupportHours = 10
+      AssignmentDate = DateTime.UtcNow
     };
 
     await Assert.ThrowsAsync<AcademicLoadNotFoundException>(() =>
