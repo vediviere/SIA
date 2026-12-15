@@ -78,7 +78,7 @@ public sealed class AcademicLoad
   public DateTime CreatedAtUtc { get; private set; }
   public DateTime? UpdatedAtUtc { get; private set; }
 
-  public void Update(string officialLetterNumber, DateTime proposedDate, DateTime assignmentDate, int classHours, int supportHours)
+  public void Update(string officialLetterNumber, DateTime proposedDate, DateTime assignmentDate)
   {
 
     if (string.IsNullOrWhiteSpace(officialLetterNumber))
@@ -90,8 +90,6 @@ public sealed class AcademicLoad
     ProposedDate = proposedDate;
     AssignmentDate = assignmentDate;
     UpdatedAtUtc = DateTime.UtcNow;
-    ClassHours = classHours;
-    SupportHours = supportHours;
   }
 
   public void SetClassHours(int classHours)
