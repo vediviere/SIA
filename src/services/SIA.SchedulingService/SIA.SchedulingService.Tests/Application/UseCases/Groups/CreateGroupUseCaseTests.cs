@@ -65,8 +65,8 @@ public sealed class CreateGroupUseCaseTests
         var response = await useCase.ExecuteAsync(differentTenantId, request, correlationId, CancellationToken.None);
 
         Assert.Equal(differentTenantId, response.TenantId);
-        Assert.Equal(differentTenantId, dataStore.AddedGroup.TenantId);
-        Assert.Equal(differentTenantId, dataStore.AddedCreatedEvent.TenantId);
+        Assert.Equal(differentTenantId, dataStore.AddedGroup?.TenantId);
+        Assert.Equal(differentTenantId, dataStore.AddedCreatedEvent?.TenantId);
     }
 
     [Fact]

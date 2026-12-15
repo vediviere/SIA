@@ -31,7 +31,7 @@ public sealed class FakeClassScheduleDataStore : IClassScheduleDataStore
         {
             return Task.FromResult<ClassSchedule?>(null);
         }
-        return Task.FromResult(_existingSchedule);
+        return Task.FromResult<ClassSchedule?>(_existingSchedule);
     }
 
     public Task AddClassScheduleWithOutboxAsync(ClassSchedule classSchedule, ClassScheduleCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)

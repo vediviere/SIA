@@ -57,7 +57,7 @@ public sealed class CreateSupportActivityUseCaseTests
         var response = await useCase.ExecuteAsync(differentTenantId, request, correlationId, CancellationToken.None);
 
         Assert.Equal(differentTenantId, response.TenantId);
-        Assert.Equal(differentTenantId, dataStore.AddedActivity.TenantId);
-        Assert.Equal(differentTenantId, dataStore.AddedEvent.TenantId);
+        Assert.Equal(differentTenantId, dataStore.AddedActivity?.TenantId);
+        Assert.Equal(differentTenantId, dataStore.AddedEvent?.TenantId);
     }
 }

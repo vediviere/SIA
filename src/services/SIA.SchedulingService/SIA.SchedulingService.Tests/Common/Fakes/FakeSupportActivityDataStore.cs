@@ -31,7 +31,7 @@ public sealed class FakeSupportActivityDataStore : ISupportActivityDataStore
         {
             return Task.FromResult<SupportActivity?>(null);
         }
-        return Task.FromResult(_existingActivity);
+        return Task.FromResult<SupportActivity?>(_existingActivity);
     }
 
     public Task AddSupportActivityWithOutboxAsync(SupportActivity supportActivity, SupportActivityCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)

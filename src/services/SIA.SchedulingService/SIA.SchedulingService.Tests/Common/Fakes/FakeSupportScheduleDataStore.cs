@@ -31,7 +31,7 @@ public sealed class FakeSupportScheduleDataStore : ISupportScheduleDataStore
         {
             return Task.FromResult<SupportSchedule?>(null);
         }
-        return Task.FromResult(_existingSchedule);
+        return Task.FromResult<SupportSchedule?>(_existingSchedule);
     }
 
     public Task AddSupportScheduleWithOutboxAsync(SupportSchedule supportSchedule, SupportScheduleCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)

@@ -33,7 +33,7 @@ public sealed class FakeClassroomLabDataStore : IClassroomLabDataStore
         {
             return Task.FromResult<ClassroomLab?>(null);
         }
-        return Task.FromResult(_existingLab);
+        return Task.FromResult<ClassroomLab?>(_existingLab);
     }
 
     public Task<bool> ClassroomLabCodeExistsAsync(Guid tenantId, string code, CancellationToken cancellationToken)

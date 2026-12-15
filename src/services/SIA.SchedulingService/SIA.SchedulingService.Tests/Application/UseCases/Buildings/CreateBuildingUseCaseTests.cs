@@ -77,8 +77,8 @@ public sealed class CreateBuildingUseCaseTests
         var response = await useCase.ExecuteAsync(differentTenantId, request, correlationId, CancellationToken.None);
 
         Assert.Equal(differentTenantId, response.TenantId);
-        Assert.Equal(differentTenantId, dataStore.AddedBuilding.TenantId);
-        Assert.Equal(differentTenantId, dataStore.AddedCreatedEvent.TenantId);
+        Assert.Equal(differentTenantId, dataStore.AddedBuilding?.TenantId);
+        Assert.Equal(differentTenantId, dataStore.AddedCreatedEvent?.TenantId);
     }
 
     [Fact]
