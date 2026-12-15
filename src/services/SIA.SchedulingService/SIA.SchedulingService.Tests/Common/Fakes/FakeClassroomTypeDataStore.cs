@@ -32,7 +32,7 @@ public sealed class FakeClassroomTypeDataStore : IClassroomTypeDataStore
         {
             return Task.FromResult<ClassroomType?>(null);
         }
-        return Task.FromResult(_existingType);
+        return Task.FromResult<ClassroomType?>(_existingType);
     }
 
     public Task<bool> ClassroomTypeNameExistsAsync(Guid tenantId, string name, CancellationToken cancellationToken)

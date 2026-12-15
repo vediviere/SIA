@@ -26,7 +26,7 @@ public sealed class FakeGroupDataStore : IGroupDataStore
         {
             return Task.FromResult<Group?>(null);
         }
-        return Task.FromResult(_groupReturn);
+        return Task.FromResult<Group?>(_groupReturn);
     }
     public Task<bool> GroupExistsAsync(Guid tenantId, Guid educationalProgramId, string shift, string groupName, CancellationToken cancellationToken) => Task.FromResult(GroupExistsResult);
     public Task AddGroupWithOutboxAsync(Group group, GroupCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)

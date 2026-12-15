@@ -61,8 +61,8 @@ public sealed class CreateClassroomLabUseCaseTests
         var response = await useCase.ExecuteAsync(differentTenantId, request, correlationId, CancellationToken.None);
 
         Assert.Equal(differentTenantId, response.TenantId);
-        Assert.Equal(differentTenantId, dataStore.AddedClassroomLab.TenantId);
-        Assert.Equal(differentTenantId, dataStore.AddedEvent.TenantId);
+        Assert.Equal(differentTenantId, dataStore.AddedClassroomLab?.TenantId);
+        Assert.Equal(differentTenantId, dataStore.AddedEvent?.TenantId);
     }
 
     [Fact]

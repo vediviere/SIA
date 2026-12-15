@@ -26,7 +26,7 @@ public sealed class FakeBuildingDataStore : IBuildingDataStore
         {
             return Task.FromResult<Building?>(null);
         }
-        return Task.FromResult(_buildingReturn);
+        return Task.FromResult<Building?>(_buildingReturn);
     }
     public Task<bool> BuildingCodeExistsAsync(Guid tenantId, string code, CancellationToken cancellationToken) => Task.FromResult(CodeExistsResult);
     public Task AddBuildingWithOutboxAsync(Building building, BuildingCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)

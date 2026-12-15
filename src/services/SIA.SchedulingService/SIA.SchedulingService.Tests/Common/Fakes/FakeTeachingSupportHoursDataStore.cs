@@ -1,4 +1,4 @@
-using SIA.SchedulingService.Application.Interfaces.DataStores;
+﻿using SIA.SchedulingService.Application.Interfaces.DataStores;
 using SIA.SchedulingService.Contracts.IntegrationEvents;
 using SIA.SchedulingService.Domain.Entities.Academics;
 using SIA.SchedulingService.Domain.Entities.TeachingSupport;
@@ -29,9 +29,9 @@ public sealed class FakeTeachingSupportHoursDataStore : ITeachingSupportHoursDat
         {
             return Task.FromResult<TeachingSupportHour?>(null);
         }
-        return Task.FromResult(_tshReturn);
+        return Task.FromResult<TeachingSupportHour?>(_tshReturn);
     }
-    public Task AddTeachingSupportHoursWithOutboxAsync(TeachingSupportHour teachingSupportHours, AcademicLoad academicLoad, TeachingSupportHoursCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
+  public Task AddTeachingSupportHoursWithOutboxAsync(TeachingSupportHour teachingSupportHours, AcademicLoad academicLoad, TeachingSupportHoursCreatedIntegrationEvent integrationEvent, CancellationToken cancellationToken)
   {
     AddedTeachingSupportHours = teachingSupportHours;
     SavedAcademicLoad = academicLoad;
