@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+锘縰sing Microsoft.Extensions.Logging;
 using SIA.SchedulingService.Application.Common.Exceptions.AcademicLoadProposal;
 using SIA.SchedulingService.Application.Interfaces.DataStores;
 using SIA.SchedulingService.Contracts.IntegrationEvents.AcademicLoadProposal;
@@ -32,7 +32,7 @@ public sealed class ApplyApprovedUseCase
         if (version < proposal.ReviewVersion)
         {
             _logger.LogWarning(
-                "Decisi髇 descartada por versi髇 anterior. EventId {EventId}, ProposalId {ProposalId}, versi髇 recibida {ReceivedVersion}, versi髇 vigente {CurrentVersion}, CorrelationId {CorrelationId}.",
+                "Decisi贸n descartada por versi贸n anterior. EventId {EventId}, ProposalId {ProposalId}, versi贸n recibida {ReceivedVersion}, versi贸n vigente {CurrentVersion}, CorrelationId {CorrelationId}.",
                 eventId, proposalId, version, proposal.ReviewVersion, correlationId);
             return;
         }
@@ -42,11 +42,13 @@ public sealed class ApplyApprovedUseCase
             throw new ProposalReviewVersionAheadException(proposalId, version, proposal.ReviewVersion);
         }
 
-        var hasAcademicLoads = await _dataStore.HasAcademicLoadsAsync(tenantId, proposalId, cancellationToken);
-        if (!hasAcademicLoads)
+        var academicLoads = await _dataStore.GetActiveAcademicLoadsAsync(tenantId, proposalId, cancellationToken);
+
+        if (academicLoads.Count == 0)
         {
             throw new ProposalNotValidForApprovalException(proposalId);
         }
+
         proposal.Approve();
         var occurredAtUtc = proposal.UpdatedAtUtc!.Value;
 
@@ -62,6 +64,28 @@ public sealed class ApplyApprovedUseCase
             DivisionHeadId = proposal.DivisionHeadId,
             Version = 1
         };
+
+        var officializedEvents = academicLoads.Select(load => new AcademicLoadOfficializedIntegrationEvent
+        {
+            EventId = Guid.NewGuid(),
+            CorrelationId = correlationId,
+            OccurredAtUtc = occurredAtUtc,
+            TenantId = proposal.TenantId,
+            AcademicLoadId = load.AcademicLoadId,
+            ProposalId = proposal.Id,
+            TeacherId = load.TeacherId,
+            EducationalProgramId = proposal.EducationalProgramId,
+            AcademicPeriodId = proposal.AcademicPeriodId,
+            DivisionHeadId = proposal.DivisionHeadId,
+            ClassHours = load.ClassHours,
+            SupportHours = load.SupportHours,
+            Status = load.Status,
+            AcademicLoadVersion = proposal.ReviewVersion,
+            AcademicOfferings = load.AcademicOfferings,
+            TeachingSupportHours = load.TeachingSupportHours,
+            Version = 1
+        }).ToList();
+
         await _dataStore.ProposalApprovalWithOutboxAsync(
             proposal,
             eventId,
@@ -69,6 +93,7 @@ public sealed class ApplyApprovedUseCase
             sourceService,
             correlationId,
             academicLoadApprovedEvent,
+            officializedEvents,
             cancellationToken);
     }
 }

@@ -1,4 +1,4 @@
-namespace SIA.SchedulingService.Contracts.IntegrationEvents;
+﻿namespace SIA.SchedulingService.Contracts.IntegrationEvents;
 
 public static class SchedulingIntegrationEventTypes
 {
@@ -57,7 +57,10 @@ public static class SchedulingIntegrationEventTypes
     public const string ProposalSubmittedForReviewV1 = "ProposalSubmittedForReviewIntegrationEvent.v1";
 
     public const string AcademicLoadApprovedV1 = "AcademicLoadApprovedIntegrationEvent.v1";
+    public const string AcademicLoadOfficializedV1 = "AcademicLoadOfficializedIntegrationEvent.v1";
 
     public const string TutorAssignedV1 = "TutorAssignedIntegrationEventV1";
     public const string TutorRemovedV1 = "TutorRemovedIntegrationEventV1";
+
+
 }
