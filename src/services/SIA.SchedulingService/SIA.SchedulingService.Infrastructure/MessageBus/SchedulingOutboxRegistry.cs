@@ -1,4 +1,4 @@
-using SIA.BuildingBlocks.Messaging.Outbox;
+﻿using SIA.BuildingBlocks.Messaging.Outbox;
 using SIA.SchedulingService.Contracts.IntegrationEvents;
 using SIA.SchedulingService.Contracts.IntegrationEvents.AcademicLoad;
 using SIA.SchedulingService.Contracts.IntegrationEvents.AcademicLoadGroups;
@@ -71,6 +71,7 @@ public static class SchedulingOutboxRegistry
 
           .Register<ProposalCreatedIntegrationEvent>(SchedulingIntegrationEventTypes.ProposalCreatedV1)
           .Register<ProposalSubmittedForReviewIntegrationEvent>(SchedulingIntegrationEventTypes.ProposalSubmittedForReviewV1)
+          .Register<AcademicLoadOfficializedIntegrationEvent>(SchedulingIntegrationEventTypes.AcademicLoadOfficializedV1)
 
           .Register<AcademicLoadApprovedIntegrationEvent>(SchedulingIntegrationEventTypes.AcademicLoadApprovedV1)
           .Register<TutorAssignedIntegrationEvent>(SchedulingIntegrationEventTypes.TutorAssignedV1)
