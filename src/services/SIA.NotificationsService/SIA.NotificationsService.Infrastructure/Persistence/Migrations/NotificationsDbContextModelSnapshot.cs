@@ -22,6 +22,25 @@ namespace SIA.NotificationsService.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SIA.NotificationsService.Infrastructure.Persistence.Entities.DivisionHeadReference", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DivisionHeadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SourceOccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("TenantId", "DivisionHeadId");
+
+                    b.ToTable("DivisionHeadReferences", (string)null);
+                });
+
             modelBuilder.Entity("SIA.NotificationsService.Infrastructure.Persistence.Entities.InboxMessage", b =>
                 {
                     b.Property<Guid>("Id")

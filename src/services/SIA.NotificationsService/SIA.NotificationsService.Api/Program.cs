@@ -18,10 +18,12 @@ builder.Services.AddDbContext<NotificationsDbContext>(options =>
 });
 
 builder.Services.AddScoped<INotificationStore, NotificationStore>();
+builder.Services.AddScoped<IDivisionHeadReferenceStore, DivisionHeadReferenceStore>();
 
 builder.Services.AddMassTransit(configurator =>
 {
     configurator.AddConsumer<AcademicLoadApprovedConsumer>();
+    configurator.AddConsumer<DivisionHeadCreatedConsumer>();
 
     configurator.UsingRabbitMq((context, rabbitMq) =>
     {
@@ -39,6 +41,11 @@ builder.Services.AddMassTransit(configurator =>
         rabbitMq.ReceiveEndpoint("sia-notifications-academic-load-approved-v1", endpoint =>
         {
             endpoint.ConfigureConsumer<AcademicLoadApprovedConsumer>(context);
+        });
+
+        rabbitMq.ReceiveEndpoint("sia-notifications-division-head-created-v1", endpoint =>
+        {
+            endpoint.ConfigureConsumer<DivisionHeadCreatedConsumer>(context);
         });
     });
 });
