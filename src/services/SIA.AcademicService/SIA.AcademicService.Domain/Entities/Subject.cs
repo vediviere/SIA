@@ -1,4 +1,4 @@
-namespace SIA.AcademicService.Domain.Entities;
+﻿namespace SIA.AcademicService.Domain.Entities;
 
 public sealed class Subject
 {
@@ -13,7 +13,8 @@ public sealed class Subject
         int semester,
         int theoryHours,
         int practiceHours,
-        int credits)
+        int credits,
+        DateTime createdAtUtc)
     {
         if (tenantId == Guid.Empty)
         {
@@ -53,7 +54,7 @@ public sealed class Subject
         PracticeHours = practiceHours;
         Credits = credits;
         Status = true;
-        CreatedAtUtc = DateTime.UtcNow;
+        CreatedAtUtc = createdAtUtc;
     }
 
     public Guid Id { get; private set; }
@@ -68,7 +69,14 @@ public sealed class Subject
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime? UpdatedAtUtc { get; private set; }
 
-    public void Update(string code, string name, int semester, int theoryHours, int practiceHours, int credits)
+    public void Update(
+        string code,
+        string name,
+        int semester,
+        int theoryHours,
+        int practiceHours,
+        int credits,
+        DateTime updatedAtUtc)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
@@ -101,18 +109,18 @@ public sealed class Subject
         TheoryHours = theoryHours;
         PracticeHours = practiceHours;
         Credits = credits;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
-    public void SoftDelete()
+    public void SoftDelete(DateTime updatedAtUtc)
     {
         Status = false;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
-    public void Restore()
+    public void Restore(DateTime updatedAtUtc)
     {
         Status = true;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 }

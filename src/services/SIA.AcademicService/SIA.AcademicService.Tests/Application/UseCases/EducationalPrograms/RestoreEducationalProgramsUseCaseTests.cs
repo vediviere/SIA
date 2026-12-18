@@ -4,11 +4,16 @@ using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Application.UseCases.EducationalProgramsUseCase;
 using SIA.AcademicService.Contracts.IntegrationEvents.EducationalPrograms;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.EducationalPrograms;
 
 public class RestoreEducationalProgramsUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedDeactivatedAtUtc = new(2026, 8, 2, 11, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedRestoredAtUtc = new(2026, 8, 3, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithExistingEducationalProgram_ShouldRestoreAndSaveOutboxEvent()
     {
@@ -16,15 +21,15 @@ public class RestoreEducationalProgramsUseCaseTests
         var tenantId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var educationalProgram = new EducationalProgram(tenantId, "ING001", "Ingeniería en Sistemas", "Licenciatura");
+        var educationalProgram = new EducationalProgram(tenantId, "ING001", "Ingeniería en Sistemas", "Licenciatura", FixedCreatedAtUtc);
 
         var educationalProgramId = educationalProgram.Id;
 
         // Dejamos la entidad desactivada antes de ejecutar el UseCase.
-        educationalProgram.Desactivate();
+        educationalProgram.Desactivate(FixedDeactivatedAtUtc);
 
         Assert.False(educationalProgram.Status);
-        Assert.NotNull(educationalProgram.UpdatedAtUtc);
+        Assert.Equal(FixedDeactivatedAtUtc, educationalProgram.UpdatedAtUtc);
 
         var dataStore = new Mock<IEducationalProgramDataStore>();
 
@@ -38,14 +43,15 @@ public class RestoreEducationalProgramsUseCaseTests
                 It.IsAny<EducationalProgramRestoredIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new RestoreEducationalProgramsUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreEducationalProgramsUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, educationalProgramId, correlationId, CancellationToken.None);
 
         // Assert
         Assert.True(educationalProgram.Status);
-        Assert.NotNull(educationalProgram.UpdatedAtUtc);
+        Assert.Equal(FixedRestoredAtUtc, educationalProgram.UpdatedAtUtc);
 
         dataStore.Verify(
             x => x.RestoreEducationalProgramWithOutboxAsync(
@@ -53,7 +59,7 @@ public class RestoreEducationalProgramsUseCaseTests
                 It.Is<EducationalProgramRestoredIntegrationEvent>(integrationEvent =>
                     integrationEvent.EventId != Guid.Empty &&
                     integrationEvent.CorrelationId == correlationId &&
-                    integrationEvent.OccurredAtUtc != default &&
+                    integrationEvent.OccurredAtUtc == FixedRestoredAtUtc &&
                     integrationEvent.TenantId == tenantId &&
                     integrationEvent.EducationalProgramId == educationalProgramId &&
                     integrationEvent.Version == 1),
@@ -76,7 +82,8 @@ public class RestoreEducationalProgramsUseCaseTests
                 educationalProgramId,
                 It.IsAny<CancellationToken>())).ReturnsAsync((EducationalProgram?)null);
 
-        var useCase = new RestoreEducationalProgramsUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreEducationalProgramsUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<EducationalProgramNotFoundException>(() =>

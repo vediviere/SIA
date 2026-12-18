@@ -1,19 +1,21 @@
+﻿using SIA.AcademicService.Application.Common.Exceptions;
 using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Contracts.IntegrationEvents.AcademicPeriods;
 using SIA.AcademicService.Contracts.Requests.AcademicPeriods;
 using SIA.AcademicService.Contracts.Responses.AcademicPeriods;
 using SIA.AcademicService.Domain.Entities;
-using SIA.AcademicService.Application.Common.Exceptions;
 
 namespace SIA.AcademicService.Application.UseCases.AcademicPeriods;
 
 public sealed class CreateAcademicPeriodsUseCase
 {
     private readonly IAcademicPeriodsDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public CreateAcademicPeriodsUseCase(IAcademicPeriodsDataStore dataStore)
+    public CreateAcademicPeriodsUseCase(IAcademicPeriodsDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task<CreateAcademicPeriodResponse> ExecuteAsync(Guid tenantId, CreateAcademicPeriodRequest request, Guid correlationId, CancellationToken cancellationToken)
@@ -25,6 +27,8 @@ public sealed class CreateAcademicPeriodsUseCase
         {
             throw new DuplicateAcademicPeriodCodeException(normalizedCode);
         }
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
         var academicPeriod = new AcademicPeriod(
             tenantId,
@@ -40,13 +44,14 @@ public sealed class CreateAcademicPeriodsUseCase
             request.FirstPartialGradeReportDate,
             request.SecondPartialGradeReportDate,
             request.ThirdPartialGradeReportDate,
-            request.FinalMinutesSubmissionDate);
-        
+            request.FinalMinutesSubmissionDate,
+            now);
+
         var integrationEvent = new AcademicPeriodCreatedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = academicPeriod.CreatedAtUtc,
+            OccurredAtUtc = now,
             TenantId = academicPeriod.TenantId,
             AcademicPeriodId = academicPeriod.Id,
             Code = academicPeriod.Code,

@@ -4,11 +4,16 @@ using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Application.UseCases.StudyPlans;
 using SIA.AcademicService.Contracts.IntegrationEvents.StudyPlans;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.StudyPlans;
 
 public class RestoreStudyPlanUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedDeactivatedAtUtc = new(2026, 8, 2, 11, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedRestoredAtUtc = new(2026, 8, 3, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldRestoreStudyPlan()
     {
@@ -23,11 +28,12 @@ public class RestoreStudyPlanUseCaseTests
             "SP-001",
             "Plan de estudios",
             "1.0",
-            new DateOnly(2026, 1, 1));
+            new DateOnly(2026, 1, 1),
+            FixedCreatedAtUtc);
 
         // Dejamos la entidad desactivada para representar
         // el estado previo a la restauración.
-        studyPlan.Desactivate();
+        studyPlan.Desactivate(FixedDeactivatedAtUtc);
 
         var studyPlanId = studyPlan.Id;
 
@@ -43,19 +49,20 @@ public class RestoreStudyPlanUseCaseTests
                 It.IsAny<StudyPlanRestoredIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new RestoreStudyPlanUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreStudyPlanUseCase(dataStore.Object, timeProvider);
 
         // Act
-        await useCase.ExecuteAsync(tenantId,studyPlanId,correlationId,CancellationToken.None);
+        await useCase.ExecuteAsync(tenantId, studyPlanId, correlationId, CancellationToken.None);
 
         // Assert
         Assert.True(studyPlan.Status);
-        Assert.NotNull(studyPlan.UpdatedAtUtc);
+        Assert.Equal(FixedRestoredAtUtc, studyPlan.UpdatedAtUtc);
 
         dataStore.Verify(
             x => x.RestoreStudyPlanWithOutboxAsync(
                 studyPlan,
-                It.IsAny<StudyPlanRestoredIntegrationEvent>(),
+                It.Is<StudyPlanRestoredIntegrationEvent>(e => e.OccurredAtUtc == FixedRestoredAtUtc),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -75,11 +82,12 @@ public class RestoreStudyPlanUseCaseTests
                 studyPlanId,
                 It.IsAny<CancellationToken>())).ReturnsAsync((StudyPlan?)null);
 
-        var useCase = new RestoreStudyPlanUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreStudyPlanUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<StudyPlanNotFoundException>(() =>
-            useCase.ExecuteAsync(tenantId,studyPlanId,correlationId,CancellationToken.None));
+            useCase.ExecuteAsync(tenantId, studyPlanId, correlationId, CancellationToken.None));
 
         dataStore.Verify(
             x => x.RestoreStudyPlanWithOutboxAsync(
@@ -103,9 +111,10 @@ public class RestoreStudyPlanUseCaseTests
             "SP-001",
             "Plan de estudios",
             "1.0",
-            new DateOnly(2026, 1, 1));
+            new DateOnly(2026, 1, 1),
+            FixedCreatedAtUtc);
 
-        studyPlan.Desactivate();
+        studyPlan.Desactivate(FixedDeactivatedAtUtc);
 
         var studyPlanId = studyPlan.Id;
 
@@ -122,10 +131,11 @@ public class RestoreStudyPlanUseCaseTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var useCase = new RestoreStudyPlanUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreStudyPlanUseCase(dataStore.Object, timeProvider);
 
         // Act
-        await useCase.ExecuteAsync(tenantId,studyPlanId,correlationId,CancellationToken.None);
+        await useCase.ExecuteAsync(tenantId, studyPlanId, correlationId, CancellationToken.None);
 
         // Assert
         dataStore.Verify(
@@ -137,7 +147,7 @@ public class RestoreStudyPlanUseCaseTests
                     integrationEvent.StudyPlanId == studyPlanId &&
                     integrationEvent.ContractVersion == 1 &&
                     integrationEvent.EventId != Guid.Empty &&
-                    integrationEvent.OccurredAtUtc != default),
+                    integrationEvent.OccurredAtUtc == FixedRestoredAtUtc),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

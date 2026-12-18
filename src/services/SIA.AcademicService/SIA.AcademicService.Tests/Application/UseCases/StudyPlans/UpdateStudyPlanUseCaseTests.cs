@@ -5,11 +5,15 @@ using SIA.AcademicService.Application.UseCases.StudyPlans;
 using SIA.AcademicService.Contracts.IntegrationEvents.StudyPlans;
 using SIA.AcademicService.Contracts.Requests.StudyPlans;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.StudyPlans;
 
 public class UpdateStudyPlanUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedUpdatedAtUtc = new(2026, 8, 2, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldUpdateStudyPlan()
     {
@@ -24,8 +28,8 @@ public class UpdateStudyPlanUseCaseTests
             "PLAN-2026",
             "Plan de Estudios 2026",
             "1.0",
-            new DateOnly(2026, 8, 1)
-        );
+            new DateOnly(2026, 8, 1),
+            FixedCreatedAtUtc);
 
         var studyPlanId = studyPlan.Id;
 
@@ -49,7 +53,8 @@ public class UpdateStudyPlanUseCaseTests
                 It.IsAny<StudyPlanUpdatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new UpdateStudyPlanUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateStudyPlanUseCase(dataStore.Object, timeProvider);
 
         // Act
         var response = await useCase.ExecuteAsync(
@@ -68,7 +73,7 @@ public class UpdateStudyPlanUseCaseTests
         Assert.Equal("2.0", response.Version);
         Assert.Equal(new DateOnly(2027, 1, 15), response.EffectiveFrom);
         Assert.True(response.Status);
-        Assert.NotEqual(default, response.UpdatedAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, response.UpdatedAtUtc);
     }
 
     [Fact]
@@ -94,11 +99,12 @@ public class UpdateStudyPlanUseCaseTests
                 studyPlanId,
                 It.IsAny<CancellationToken>())).ReturnsAsync((StudyPlan?)null);
 
-        var useCase = new UpdateStudyPlanUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateStudyPlanUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<StudyPlanNotFoundException>(() =>
-            useCase.ExecuteAsync(tenantId,studyPlanId,request,correlationId,CancellationToken.None)
+            useCase.ExecuteAsync(tenantId, studyPlanId, request, correlationId, CancellationToken.None)
         );
 
         dataStore.Verify(
@@ -123,7 +129,8 @@ public class UpdateStudyPlanUseCaseTests
             "PLAN-2026",
             "Plan de Estudios 2026",
             "1.0",
-            new DateOnly(2026, 8, 1));
+            new DateOnly(2026, 8, 1),
+            FixedCreatedAtUtc);
 
         var studyPlanId = studyPlan.Id;
 
@@ -147,7 +154,8 @@ public class UpdateStudyPlanUseCaseTests
                 It.IsAny<StudyPlanUpdatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new UpdateStudyPlanUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateStudyPlanUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(
@@ -168,9 +176,11 @@ public class UpdateStudyPlanUseCaseTests
                     entity.Name == "Plan de Estudios 2027" &&
                     entity.Version == "2.0" &&
                     entity.EffectiveFrom == new DateOnly(2027, 1, 15) &&
-                    entity.Status),
+                    entity.Status &&
+                    entity.UpdatedAtUtc == FixedUpdatedAtUtc),
                 It.Is<StudyPlanUpdatedIntegrationEvent>(integrationEvent =>
                     integrationEvent.CorrelationId == correlationId &&
+                    integrationEvent.OccurredAtUtc == FixedUpdatedAtUtc &&
                     integrationEvent.TenantId == tenantId &&
                     integrationEvent.StudyPlanId == studyPlanId &&
                     integrationEvent.EducationalProgramId == educationalProgramId &&

@@ -5,11 +5,14 @@ using SIA.AcademicService.Application.UseCases.Subjects;
 using SIA.AcademicService.Contracts.IntegrationEvents.Subjects;
 using SIA.AcademicService.Contracts.Requests.Subjects;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.Subjects;
 
 public class CreateSubjectUseCaseTests
 {
+    private static readonly DateTime FixedUtcNow = new(2026, 8, 15, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldCreatesubject()
     {
@@ -34,7 +37,8 @@ public class CreateSubjectUseCaseTests
             "MAT-001",
             It.IsAny<CancellationToken>())).ReturnsAsync(false);
 
-        var useCase = new CreateSubjectUseCase(dataStoreMok.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateSubjectUseCase(dataStoreMok.Object, timeProvider);
 
         // Act
         var response = await useCase.ExecuteAsync(tenantId, request, correlationId, CancellationToken.None);
@@ -48,11 +52,12 @@ public class CreateSubjectUseCaseTests
         Assert.Equal(4, response.TheoryHours);
         Assert.Equal(2, response.PracticeHours);
         Assert.Equal(6, response.Credits);
+        Assert.Equal(FixedUtcNow, response.CreatedAtUtc);
 
         dataStoreMok.Verify(
             x => x.AddSubjectWithOutboxAsync(
-                It.IsAny<Subject>(),
-                It.IsAny<SubjectCreatedIntegrationEvent>(),
+                It.Is<Subject>(s => s.CreatedAtUtc == FixedUtcNow),
+                It.Is<SubjectCreatedIntegrationEvent>(e => e.OccurredAtUtc == FixedUtcNow),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -81,7 +86,8 @@ public class CreateSubjectUseCaseTests
             "MAT-001",
             It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        var useCase = new CreateSubjectUseCase(dataStoreMock.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateSubjectUseCase(dataStoreMock.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<DuplicateSubjectCodeException>(() =>

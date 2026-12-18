@@ -5,11 +5,14 @@ using SIA.AcademicService.Application.UseCases.AcademicPeriods;
 using SIA.AcademicService.Contracts.IntegrationEvents.AcademicPeriods;
 using SIA.AcademicService.Contracts.Requests.AcademicPeriods;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.AcademicPeriods;
 
 public class CreateAcademicPeriodsUseCaseTests
 {
+    private static readonly DateTime FixedUtcNow = new(2026, 8, 15, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldCreateAcademicPeriod()
     {
@@ -48,7 +51,8 @@ public class CreateAcademicPeriodsUseCaseTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var useCase = new CreateAcademicPeriodsUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateAcademicPeriodsUseCase(dataStore.Object, timeProvider);
 
         // Act
         var response = await useCase.ExecuteAsync(tenantId, request, correlationId, CancellationToken.None);
@@ -59,6 +63,7 @@ public class CreateAcademicPeriodsUseCaseTests
         Assert.Equal("2026-1", response.Code);
         Assert.Equal(request.Name, response.Name);
         Assert.True(response.Status);
+        Assert.Equal(FixedUtcNow, response.CreatedAtUtc);
         Assert.Equal(correlationId, response.CorrelationId);
 
         dataStore.Verify(
@@ -105,13 +110,15 @@ public class CreateAcademicPeriodsUseCaseTests
                 It.IsAny<AcademicPeriodCreatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new CreateAcademicPeriodsUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateAcademicPeriodsUseCase(dataStore.Object, timeProvider);
 
         // Act
         var response = await useCase.ExecuteAsync(tenantId, request, correlationId, CancellationToken.None);
 
         // Assert
         Assert.Equal("PERIODO-2026-A", response.Code);
+        Assert.Equal(FixedUtcNow, response.CreatedAtUtc);
 
         dataStore.Verify(
             x => x.AcademicPeriodCodeExistsAsync(
@@ -152,7 +159,8 @@ public class CreateAcademicPeriodsUseCaseTests
                 "2026-1",
                 It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        var useCase = new CreateAcademicPeriodsUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateAcademicPeriodsUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<DuplicateAcademicPeriodCodeException>(
@@ -205,7 +213,8 @@ public class CreateAcademicPeriodsUseCaseTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var useCase = new CreateAcademicPeriodsUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateAcademicPeriodsUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, request, correlationId, CancellationToken.None);
@@ -219,9 +228,11 @@ public class CreateAcademicPeriodsUseCaseTests
                     x.Name == request.Name &&
                     x.StartDate == request.StartDate &&
                     x.EndDate == request.EndDate &&
-                    x.Status),
+                    x.Status &&
+                    x.CreatedAtUtc == FixedUtcNow),
                 It.Is<AcademicPeriodCreatedIntegrationEvent>(e =>
                     e.CorrelationId == correlationId &&
+                    e.OccurredAtUtc == FixedUtcNow &&
                     e.TenantId == tenantId &&
                     e.Code == "2026-1" &&
                     e.Name == request.Name &&

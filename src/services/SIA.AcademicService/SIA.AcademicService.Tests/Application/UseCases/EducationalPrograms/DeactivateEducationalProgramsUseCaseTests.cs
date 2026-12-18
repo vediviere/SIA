@@ -4,11 +4,15 @@ using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Application.UseCases.EducationalProgramsUseCase;
 using SIA.AcademicService.Contracts.IntegrationEvents.EducationalPrograms;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.EducationalPrograms;
 
 public class DeactivateEducationalProgramsUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedDeactivatedAtUtc = new(2026, 8, 2, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithExistingEducationalProgram_ShouldDeactivateAndSaveOutboxEvent()
     {
@@ -16,7 +20,7 @@ public class DeactivateEducationalProgramsUseCaseTests
         var tenantId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var educationalProgram = new EducationalProgram(tenantId, "ING001", "Ingeniería en Sistemas", "Licenciatura");
+        var educationalProgram = new EducationalProgram(tenantId, "ING001", "Ingeniería en Sistemas", "Licenciatura", FixedCreatedAtUtc);
 
         var educationalProgramId = educationalProgram.Id;
 
@@ -35,14 +39,15 @@ public class DeactivateEducationalProgramsUseCaseTests
                 It.IsAny<EducationalProgramDeactivatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new DeactivateEducationalProgramsUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedDeactivatedAtUtc);
+        var useCase = new DeactivateEducationalProgramsUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, educationalProgramId, correlationId, CancellationToken.None);
 
         // Assert
         Assert.False(educationalProgram.Status);
-        Assert.NotNull(educationalProgram.UpdatedAtUtc);
+        Assert.Equal(FixedDeactivatedAtUtc, educationalProgram.UpdatedAtUtc);
 
         dataStore.Verify(
             x => x.DeactivateEducationalProgramWithOutboxAsync(
@@ -50,7 +55,7 @@ public class DeactivateEducationalProgramsUseCaseTests
                 It.Is<EducationalProgramDeactivatedIntegrationEvent>(integrationEvent =>
                     integrationEvent.EventId != Guid.Empty &&
                     integrationEvent.CorrelationId == correlationId &&
-                    integrationEvent.OccurredAtUtc != default &&
+                    integrationEvent.OccurredAtUtc == FixedDeactivatedAtUtc &&
                     integrationEvent.TenantId == tenantId &&
                     integrationEvent.EducationalProgramId == educationalProgramId &&
                     integrationEvent.Version == 1),
@@ -73,11 +78,12 @@ public class DeactivateEducationalProgramsUseCaseTests
                 educationalProgramId,
                 It.IsAny<CancellationToken>())).ReturnsAsync((EducationalProgram?)null);
 
-        var useCase = new DeactivateEducationalProgramsUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedDeactivatedAtUtc);
+        var useCase = new DeactivateEducationalProgramsUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<EducationalProgramNotFoundException>(() =>
-            useCase.ExecuteAsync(tenantId, educationalProgramId,correlationId,CancellationToken.None)
+            useCase.ExecuteAsync(tenantId, educationalProgramId, correlationId, CancellationToken.None)
         );
 
         dataStore.Verify(

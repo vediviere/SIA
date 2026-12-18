@@ -10,13 +10,19 @@ namespace SIA.AcademicService.Application.UseCases.EducationalProgramsUseCase;
 public sealed class CreateEducationalProgramsUseCase
 {
     private readonly IEducationalProgramDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public CreateEducationalProgramsUseCase(IEducationalProgramDataStore dataStore)
+    public CreateEducationalProgramsUseCase(IEducationalProgramDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
-    public async Task<CreateEducationalProgramsResponse> ExecuteAsync(Guid tenantId, CreateEducationalProgramsRequest request, Guid correlationId, CancellationToken cancellationToken)
+    public async Task<CreateEducationalProgramsResponse> ExecuteAsync(
+        Guid tenantId,
+        CreateEducationalProgramsRequest request,
+        Guid correlationId,
+        CancellationToken cancellationToken)
     {
         var normalizedCode = request.Code.Trim().ToUpperInvariant();
 
@@ -27,13 +33,20 @@ public sealed class CreateEducationalProgramsUseCase
             throw new DuplicateEducationalProgramCodeException(normalizedCode);
         }
 
-        var educationalPrograms = new EducationalProgram(tenantId, normalizedCode, request.Name, request.Level);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        var educationalPrograms = new EducationalProgram(
+            tenantId,
+            normalizedCode,
+            request.Name,
+            request.Level,
+            now);
 
         var integrationEvent = new EducationalProgramCreatedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = educationalPrograms.CreatedAtUtc,
+            OccurredAtUtc = now,
             TenantId = educationalPrograms.TenantId,
             EducationalProgramId = educationalPrograms.Id,
             Code = educationalPrograms.Code,

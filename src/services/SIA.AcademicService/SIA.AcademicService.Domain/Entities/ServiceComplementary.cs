@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace SIA.AcademicService.Domain.Entities;
+﻿namespace SIA.AcademicService.Domain.Entities;
 
 public sealed class ServiceComplementary
 {
@@ -12,7 +8,8 @@ public sealed class ServiceComplementary
         Guid tenantId,
         Guid studyPlanId,
         bool type,
-        int credit)
+        int credit,
+        DateTime createdAtUtc)
     {
         if (tenantId == Guid.Empty)
         {
@@ -35,7 +32,7 @@ public sealed class ServiceComplementary
         Type = type;
         Credit = credit;
         Status = true;
-        CreatedAtUtc = DateTime.UtcNow;
+        CreatedAtUtc = createdAtUtc;
     }
 
     public Guid Id { get; private set; }
@@ -49,7 +46,7 @@ public sealed class ServiceComplementary
 
     public StudyPlan? StudyPlan { get; private set; }
 
-    public void Update(bool type, int credit)
+    public void Update(bool type, int credit, DateTime updatedAtUtc)
     {
         if (credit <= 0)
         {
@@ -58,18 +55,18 @@ public sealed class ServiceComplementary
 
         Type = type;
         Credit = credit;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
-    public void SoftDelete()
+    public void SoftDelete(DateTime updatedAtUtc)
     {
         Status = false;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
-    public void Restore()
+    public void Restore(DateTime updatedAtUtc)
     {
         Status = true;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 }

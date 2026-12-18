@@ -5,11 +5,15 @@ using SIA.AcademicService.Application.UseCases.Subjects;
 using SIA.AcademicService.Contracts.IntegrationEvents.Subjects;
 using SIA.AcademicService.Contracts.Requests.Subjects;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.Subjects;
 
 public class UpdateSubjectUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedUpdatedAtUtc = new(2026, 8, 2, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldUpdateSubjectAndReturnResponse()
     {
@@ -17,7 +21,7 @@ public class UpdateSubjectUseCaseTests
         var tenantId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+        var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
         var request = new UpdateSubjectRequest
         {
@@ -52,10 +56,11 @@ public class UpdateSubjectUseCaseTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var useCase = new UpdateSubjectUseCase(dataStoreMock.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateSubjectUseCase(dataStoreMock.Object, timeProvider);
 
         // Act
-        var response = await useCase.ExecuteAsync(tenantId,subject.Id,request,correlationId,CancellationToken.None);
+        var response = await useCase.ExecuteAsync(tenantId, subject.Id, request, correlationId, CancellationToken.None);
 
         // Assert
         Assert.Equal(subject.Id, response.Id);
@@ -67,7 +72,7 @@ public class UpdateSubjectUseCaseTests
         Assert.Equal(3, response.PracticeHours);
         Assert.Equal(8, response.Credits);
         Assert.True(response.Status);
-        Assert.NotNull(response.UpdatedAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, response.UpdatedAtUtc);
         Assert.Equal(correlationId, response.CorrelationId);
     }
 
@@ -98,11 +103,12 @@ public class UpdateSubjectUseCaseTests
                 subjectId,
                 It.IsAny<CancellationToken>())).ReturnsAsync((Subject?)null);
 
-        var useCase = new UpdateSubjectUseCase(dataStoreMock.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateSubjectUseCase(dataStoreMock.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<SubjectNotFoundException>(() =>
-            useCase.ExecuteAsync(tenantId,subjectId,request,correlationId,CancellationToken.None)
+            useCase.ExecuteAsync(tenantId, subjectId, request, correlationId, CancellationToken.None)
         );
 
         dataStoreMock.Verify(
@@ -121,7 +127,7 @@ public class UpdateSubjectUseCaseTests
         var tenantId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+        var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
         var request = new UpdateSubjectRequest
         {
@@ -147,11 +153,12 @@ public class UpdateSubjectUseCaseTests
                 "MAT-002",
                 It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        var useCase = new UpdateSubjectUseCase(dataStoreMock.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateSubjectUseCase(dataStoreMock.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<DuplicateSubjectCodeException>(() =>
-            useCase.ExecuteAsync(tenantId,subject.Id,request,correlationId,CancellationToken.None)
+            useCase.ExecuteAsync(tenantId, subject.Id, request, correlationId, CancellationToken.None)
         );
 
         dataStoreMock.Verify(
@@ -170,7 +177,7 @@ public class UpdateSubjectUseCaseTests
         var tenantId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+        var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
         var request = new UpdateSubjectRequest
         {
@@ -196,14 +203,16 @@ public class UpdateSubjectUseCaseTests
                 It.IsAny<SubjectUpdatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new UpdateSubjectUseCase(dataStoreMock.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateSubjectUseCase(dataStoreMock.Object, timeProvider);
 
         // Act
-        var response = await useCase.ExecuteAsync(tenantId,subject.Id,request,correlationId,CancellationToken.None);
+        var response = await useCase.ExecuteAsync(tenantId, subject.Id, request, correlationId, CancellationToken.None);
 
         // Assert
         Assert.Equal("MAT-001", response.Code);
         Assert.Equal("Cálculo", response.Name);
+        Assert.Equal(FixedUpdatedAtUtc, response.UpdatedAtUtc);
 
         dataStoreMock.Verify(
             x => x.SubjectCodeExistsAsync(
@@ -221,7 +230,7 @@ public class UpdateSubjectUseCaseTests
         var tenantId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var subject = new Subject(tenantId,"MAT-001","Matemáticas",1,4,2,6);
+        var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
         var request = new UpdateSubjectRequest
         {
@@ -261,10 +270,11 @@ public class UpdateSubjectUseCaseTests
                 })
             .Returns(Task.CompletedTask);
 
-        var useCase = new UpdateSubjectUseCase(dataStoreMock.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateSubjectUseCase(dataStoreMock.Object, timeProvider);
 
         // Act
-        await useCase.ExecuteAsync(tenantId,subject.Id,request,correlationId,CancellationToken.None);
+        await useCase.ExecuteAsync(tenantId, subject.Id, request, correlationId, CancellationToken.None);
 
         // Assert
         Assert.NotNull(capturedEvent);
@@ -281,6 +291,6 @@ public class UpdateSubjectUseCaseTests
         Assert.Equal(8, capturedEvent.Credits);
         Assert.True(capturedEvent.Status);
         Assert.Equal(1, capturedEvent.Version);
-        Assert.NotEqual(default, capturedEvent.OccurredAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, capturedEvent.OccurredAtUtc);
     }
 }

@@ -1,19 +1,20 @@
+﻿using SIA.AcademicService.Application.Common.Exceptions;
 using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Contracts.IntegrationEvents.Subjects;
 using SIA.AcademicService.Contracts.Requests.Subjects;
 using SIA.AcademicService.Contracts.Responses.Subjects;
-using SIA.AcademicService.Application.Common.Exceptions;
-
 
 namespace SIA.AcademicService.Application.UseCases.Subjects;
 
 public sealed class UpdateSubjectUseCase
 {
     private readonly ISubjectDataStore _subjectDataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public UpdateSubjectUseCase(ISubjectDataStore subjectDataStore)
+    public UpdateSubjectUseCase(ISubjectDataStore subjectDataStore, TimeProvider timeProvider)
     {
         _subjectDataStore = subjectDataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task<UpdateSubjectResponse> ExecuteAsync(
@@ -27,7 +28,6 @@ public sealed class UpdateSubjectUseCase
 
         if (subject is null)
         {
-            //throw new InvalidOperationException($"No se encontró la asignatura con Id {subjectId}.");
             throw new SubjectNotFoundException(subjectId);
         }
 
@@ -37,11 +37,13 @@ public sealed class UpdateSubjectUseCase
         {
             var codeExists = await _subjectDataStore.SubjectCodeExistsAsync(tenantId, normalizedCode, cancellationToken);
 
-              if (codeExists)
-              {
+            if (codeExists)
+            {
                 throw new DuplicateSubjectCodeException(normalizedCode);
-              }
-    }
+            }
+        }
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
         subject.Update(
             normalizedCode,
@@ -49,13 +51,14 @@ public sealed class UpdateSubjectUseCase
             request.Semester,
             request.TheoryHours,
             request.PracticeHours,
-            request.Credits);
+            request.Credits,
+            now);
 
         var integrationEvent = new SubjectUpdatedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = subject.UpdatedAtUtc ?? DateTime.UtcNow,
+            OccurredAtUtc = now,
             TenantId = subject.TenantId,
             SubjectId = subject.Id,
             Code = subject.Code,

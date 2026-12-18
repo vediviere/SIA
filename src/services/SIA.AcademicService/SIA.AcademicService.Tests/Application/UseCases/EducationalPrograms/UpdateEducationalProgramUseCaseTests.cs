@@ -5,11 +5,15 @@ using SIA.AcademicService.Application.UseCases.EducationalProgramsUseCase;
 using SIA.AcademicService.Contracts.IntegrationEvents.EducationalPrograms;
 using SIA.AcademicService.Contracts.Requests.EducationalProgramsRequest;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.EducationalPrograms;
 
 public class UpdateEducationalProgramsUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedUpdatedAtUtc = new(2026, 8, 2, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldUpdateEducationalProgram()
     {
@@ -17,7 +21,7 @@ public class UpdateEducationalProgramsUseCaseTests
         var tenantId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var educationalProgram = new EducationalProgram(tenantId, "ING001", "Ingeniería en Sistemas", "Licenciatura");
+        var educationalProgram = new EducationalProgram(tenantId, "ING001", "Ingeniería en Sistemas", "Licenciatura", FixedCreatedAtUtc);
 
         var educationalProgramId = educationalProgram.Id;
 
@@ -40,7 +44,8 @@ public class UpdateEducationalProgramsUseCaseTests
                 It.IsAny<EducationalProgramUpdatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new UpdateEducationalProgramsUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateEducationalProgramsUseCase(dataStore.Object, timeProvider);
 
         // Act
         var response = await useCase.ExecuteAsync(tenantId, educationalProgramId, request, correlationId, CancellationToken.None);
@@ -50,7 +55,7 @@ public class UpdateEducationalProgramsUseCaseTests
         Assert.Equal("Ingeniería de Software", educationalProgram.Name);
         Assert.Equal("Licenciatura", educationalProgram.Level);
         Assert.True(educationalProgram.Status);
-        Assert.NotNull(educationalProgram.UpdatedAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, educationalProgram.UpdatedAtUtc);
 
         Assert.Equal(educationalProgramId, response.Id);
         Assert.Equal(tenantId, response.TenantId);
@@ -58,12 +63,12 @@ public class UpdateEducationalProgramsUseCaseTests
         Assert.Equal("Ingeniería de Software", response.Name);
         Assert.Equal("Licenciatura", response.Level);
         Assert.True(response.Status);
-        Assert.NotEqual(default, response.UpdatedAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, response.UpdatedAtUtc);
 
         dataStore.Verify(
             x => x.UpdateEducationalProgramWithOutboxAsync(
                 educationalProgram,
-                It.IsAny<EducationalProgramUpdatedIntegrationEvent>(),
+                It.Is<EducationalProgramUpdatedIntegrationEvent>(e => e.OccurredAtUtc == FixedUpdatedAtUtc),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -90,7 +95,8 @@ public class UpdateEducationalProgramsUseCaseTests
                 educationalProgramId,
                 It.IsAny<CancellationToken>())).ReturnsAsync((EducationalProgram?)null);
 
-        var useCase = new UpdateEducationalProgramsUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateEducationalProgramsUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<EducationalProgramNotFoundException>(() =>
@@ -111,7 +117,7 @@ public class UpdateEducationalProgramsUseCaseTests
         var tenantId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var educationalProgram = new EducationalProgram(tenantId, "ING001", "Ingeniería en Sistemas", "Licenciatura");
+        var educationalProgram = new EducationalProgram(tenantId, "ING001", "Ingeniería en Sistemas", "Licenciatura", FixedCreatedAtUtc);
 
         var educationalProgramId = educationalProgram.Id;
 
@@ -134,7 +140,8 @@ public class UpdateEducationalProgramsUseCaseTests
                 It.IsAny<EducationalProgramUpdatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new UpdateEducationalProgramsUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateEducationalProgramsUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, educationalProgramId, request, correlationId, CancellationToken.None);
@@ -149,11 +156,11 @@ public class UpdateEducationalProgramsUseCaseTests
                     entity.Name == "Ingeniería de Software" &&
                     entity.Level == "Maestría" &&
                     entity.Status &&
-                    entity.UpdatedAtUtc != null),
+                    entity.UpdatedAtUtc == FixedUpdatedAtUtc),
                 It.Is<EducationalProgramUpdatedIntegrationEvent>(integrationEvent =>
                     integrationEvent.EventId != Guid.Empty &&
                     integrationEvent.CorrelationId == correlationId &&
-                    integrationEvent.OccurredAtUtc != default &&
+                    integrationEvent.OccurredAtUtc == FixedUpdatedAtUtc &&
                     integrationEvent.TenantId == tenantId &&
                     integrationEvent.EducationalProgramId == educationalProgramId &&
                     integrationEvent.Code == "ING002" &&

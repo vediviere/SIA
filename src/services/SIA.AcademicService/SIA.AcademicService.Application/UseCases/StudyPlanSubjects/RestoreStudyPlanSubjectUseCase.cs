@@ -1,19 +1,18 @@
 ﻿using SIA.AcademicService.Application.Common.Exceptions;
 using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Contracts.IntegrationEvents.StudyPlanSubjects;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SIA.AcademicService.Application.UseCases.StudyPlanSubjects;
 
 public sealed class RestoreStudyPlanSubjectUseCase
 {
     private readonly IStudyPlanSubjectDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public RestoreStudyPlanSubjectUseCase(IStudyPlanSubjectDataStore dataStore)
+    public RestoreStudyPlanSubjectUseCase(IStudyPlanSubjectDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task ExecuteAsync(
@@ -32,13 +31,14 @@ public sealed class RestoreStudyPlanSubjectUseCase
             throw new StudyPlanSubjectNotFoundException(studyPlanSubjectId);
         }
 
-        studyPlanSubject.Restore();
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        studyPlanSubject.Restore(now);
 
         var integrationEvent = new StudyPlanSubjectRestoredIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = studyPlanSubject.UpdatedAtUtc ?? DateTime.UtcNow,
+            OccurredAtUtc = now,
             TenantId = studyPlanSubject.TenantId,
             StudyPlanSubjectId = studyPlanSubject.Id,
             StudyPlanId = studyPlanSubject.StudyPlanId,

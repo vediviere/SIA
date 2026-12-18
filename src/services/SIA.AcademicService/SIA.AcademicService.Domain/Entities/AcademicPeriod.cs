@@ -1,10 +1,9 @@
-﻿
-namespace SIA.AcademicService.Domain.Entities;
+﻿namespace SIA.AcademicService.Domain.Entities;
 
 public sealed class AcademicPeriod
 {
-    private AcademicPeriod() 
-    { 
+    private AcademicPeriod()
+    {
     }
 
     public AcademicPeriod(
@@ -21,28 +20,27 @@ public sealed class AcademicPeriod
         DateOnly firstPartialGradeReportDate,
         DateOnly secondPartialGradeReportDate,
         DateOnly thirdPartialGradeReportDate,
-        DateOnly finalMinutesSubmissionDate
-        )
-
+        DateOnly finalMinutesSubmissionDate,
+        DateTime createdAtUtc)
     {
         if (tenantId == Guid.Empty)
         {
-            throw new ArgumentException("El tenant es obligatorio.",nameof(tenantId));
+            throw new ArgumentException("El tenant es obligatorio.", nameof(tenantId));
         }
 
         if (string.IsNullOrWhiteSpace(code))
         {
-            throw new ArgumentException("El código del periodo académico es obligatorio.",nameof(code));
+            throw new ArgumentException("El código del periodo académico es obligatorio.", nameof(code));
         }
 
         if (string.IsNullOrWhiteSpace(name))
         {
-            throw new ArgumentException("El nombre del periodo académico es obligatorio.",nameof(name));
+            throw new ArgumentException("El nombre del periodo académico es obligatorio.", nameof(name));
         }
 
         if (endDate < startDate)
         {
-            throw new ArgumentException( "La fecha de fin no puede ser anterior a la fecha de inicio.",nameof(endDate));
+            throw new ArgumentException("La fecha de fin no puede ser anterior a la fecha de inicio.", nameof(endDate));
         }
 
         Id = Guid.NewGuid();
@@ -61,7 +59,7 @@ public sealed class AcademicPeriod
         ThirdPartialGradeReportDate = thirdPartialGradeReportDate;
         FinalMinutesSubmissionDate = finalMinutesSubmissionDate;
         Status = true;
-        CreatedAtUtc = DateTime.UtcNow;
+        CreatedAtUtc = createdAtUtc;
     }
 
     public Guid Id { get; private set; }
@@ -83,16 +81,16 @@ public sealed class AcademicPeriod
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime? UpdatedAtUtc { get; private set; }
 
-    public void Deactivate()
+    public void Deactivate(DateTime updatedAtUtc)
     {
         Status = false;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
-    public void Activate()
+    public void Activate(DateTime updatedAtUtc)
     {
         Status = true;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
     public void Update(
@@ -108,7 +106,8 @@ public sealed class AcademicPeriod
         DateOnly firstPartialGradeReportDate,
         DateOnly secondPartialGradeReportDate,
         DateOnly thirdPartialGradeReportDate,
-        DateOnly finalMinutesSubmissionDate)
+        DateOnly finalMinutesSubmissionDate,
+        DateTime updatedAtUtc)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
@@ -138,8 +137,6 @@ public sealed class AcademicPeriod
         SecondPartialGradeReportDate = secondPartialGradeReportDate;
         ThirdPartialGradeReportDate = thirdPartialGradeReportDate;
         FinalMinutesSubmissionDate = finalMinutesSubmissionDate;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
-
-
 }

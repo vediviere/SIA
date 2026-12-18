@@ -1,4 +1,4 @@
-using SIA.AcademicService.Application.Common.Exceptions;
+﻿using SIA.AcademicService.Application.Common.Exceptions;
 using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Contracts.IntegrationEvents.Subjects;
 
@@ -7,10 +7,12 @@ namespace SIA.AcademicService.Application.UseCases.Subjects;
 public sealed class RestoreSubjectUseCase
 {
     private readonly ISubjectDataStore _subjectDataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public RestoreSubjectUseCase(ISubjectDataStore subjectDataStore)
+    public RestoreSubjectUseCase(ISubjectDataStore subjectDataStore, TimeProvider timeProvider)
     {
         _subjectDataStore = subjectDataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task ExecuteAsync(
@@ -26,13 +28,14 @@ public sealed class RestoreSubjectUseCase
             throw new SubjectNotFoundException(subjectId);
         }
 
-        subject.Restore();
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        subject.Restore(now);
 
         var integrationEvent = new SubjectRestoredIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = subject.UpdatedAtUtc ?? DateTime.UtcNow,
+            OccurredAtUtc = now,
             TenantId = subject.TenantId,
             SubjectId = subject.Id,
             Version = 1

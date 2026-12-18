@@ -10,7 +10,8 @@ public sealed class EducationalProgram
         Guid tenantId,
         string code,
         string name,
-        string level)
+        string level,
+        DateTime createdAtUtc)
     {
         if (tenantId == Guid.Empty)
         {
@@ -46,7 +47,7 @@ public sealed class EducationalProgram
         Name = name.Trim();
         Level = level.Trim();
         Status = true;
-        CreatedAtUtc = DateTime.UtcNow;
+        CreatedAtUtc = createdAtUtc;
     }
 
     public Guid Id { get; private set; }
@@ -58,19 +59,19 @@ public sealed class EducationalProgram
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime? UpdatedAtUtc { get; private set; }
 
-    public void Desactivate()
+    public void Desactivate(DateTime updatedAtUtc)
     {
         Status = false;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
-    public void Activate()
+    public void Activate(DateTime updatedAtUtc)
     {
         Status = true;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
-    public void UpdateDetails(string code, string name, string level)
+    public void UpdateDetails(string code, string name, string level, DateTime updatedAtUtc)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
@@ -90,6 +91,6 @@ public sealed class EducationalProgram
         Code = code.Trim().ToUpperInvariant();
         Name = name.Trim();
         Level = level.Trim();
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 }

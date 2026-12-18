@@ -4,6 +4,9 @@ namespace SIA.AcademicService.Tests.Domain.Entities;
 
 public class StudyPlanTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedUpdatedAtUtc = new(2026, 8, 2, 12, 30, 0, DateTimeKind.Utc);
+
     [Fact]
     public void Constructor_WithValidData_ShouldCreateStudyPlan()
     {
@@ -19,7 +22,8 @@ public class StudyPlanTests
             "PLAN-2026",
             "Plan de Estudios Ingeniería en Sistemas",
             "1.0",
-            effectiveFrom);
+            effectiveFrom,
+            FixedCreatedAtUtc);
 
         // Assert
         Assert.NotEqual(Guid.Empty, studyPlan.Id);
@@ -30,7 +34,7 @@ public class StudyPlanTests
         Assert.Equal("1.0", studyPlan.Version);
         Assert.Equal(effectiveFrom, studyPlan.EffectiveFrom);
         Assert.True(studyPlan.Status);
-        Assert.NotEqual(default, studyPlan.CreatedAtUtc);
+        Assert.Equal(FixedCreatedAtUtc, studyPlan.CreatedAtUtc);
         Assert.Null(studyPlan.UpdatedAtUtc);
     }
 
@@ -50,7 +54,8 @@ public class StudyPlanTests
                 "PLAN-2026",
                 "Plan de Estudios Ingeniería en Sistemas",
                 "1.0",
-                effectiveFrom));
+                effectiveFrom,
+                FixedCreatedAtUtc));
     }
 
     [Fact]
@@ -69,7 +74,8 @@ public class StudyPlanTests
                 "PLAN-2026",
                 "Plan de Estudios Ingeniería en Sistemas",
                 "1.0",
-                effectiveFrom));
+                effectiveFrom,
+                FixedCreatedAtUtc));
     }
 
     [Theory]
@@ -90,7 +96,8 @@ public class StudyPlanTests
                 code,
                 "Plan de Estudios Ingeniería en Sistemas",
                 "1.0",
-                effectiveFrom));
+                effectiveFrom,
+                FixedCreatedAtUtc));
     }
 
     [Theory]
@@ -111,7 +118,8 @@ public class StudyPlanTests
                 "PLAN-2026",
                 name,
                 "1.0",
-                effectiveFrom));
+                effectiveFrom,
+                FixedCreatedAtUtc));
     }
 
     [Theory]
@@ -132,7 +140,8 @@ public class StudyPlanTests
                 "PLAN-2026",
                 "Plan de Estudios Ingeniería en Sistemas",
                 version,
-                effectiveFrom));
+                effectiveFrom,
+                FixedCreatedAtUtc));
     }
 
     [Fact]
@@ -151,7 +160,8 @@ public class StudyPlanTests
                 "PLAN-2026",
                 "Plan de Estudios Ingeniería en Sistemas",
                 "1.0",
-                effectiveFrom));
+                effectiveFrom,
+                FixedCreatedAtUtc));
     }
 
     [Fact]
@@ -170,7 +180,8 @@ public class StudyPlanTests
             code,
             "Plan de Estudios Ingeniería en Sistemas",
             "1.0",
-            effectiveFrom);
+            effectiveFrom,
+            FixedCreatedAtUtc);
 
         // Assert
         Assert.Equal("PLAN-2026", studyPlan.Code);
@@ -192,12 +203,11 @@ public class StudyPlanTests
             "PLAN-2026",
             name,
             "1.0",
-            effectiveFrom);
+            effectiveFrom,
+            FixedCreatedAtUtc);
 
         // Assert
-        Assert.Equal(
-            "Plan de Estudios Ingeniería en Sistemas",
-            studyPlan.Name);
+        Assert.Equal("Plan de Estudios Ingeniería en Sistemas", studyPlan.Name);
     }
 
     [Fact]
@@ -216,7 +226,8 @@ public class StudyPlanTests
             "PLAN-2026",
             "Plan de Estudios Ingeniería en Sistemas",
             version,
-            effectiveFrom);
+            effectiveFrom,
+            FixedCreatedAtUtc);
 
         // Assert
         Assert.Equal("1.0", studyPlan.Version);
@@ -229,7 +240,7 @@ public class StudyPlanTests
         var studyPlan = CreateValidStudyPlan();
 
         // Act
-        studyPlan.Desactivate();
+        studyPlan.Desactivate(FixedUpdatedAtUtc);
 
         // Assert
         Assert.False(studyPlan.Status);
@@ -242,10 +253,10 @@ public class StudyPlanTests
         var studyPlan = CreateValidStudyPlan();
 
         // Act
-        studyPlan.Desactivate();
+        studyPlan.Desactivate(FixedUpdatedAtUtc);
 
         // Assert
-        Assert.NotNull(studyPlan.UpdatedAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, studyPlan.UpdatedAtUtc);
     }
 
     [Fact]
@@ -253,10 +264,10 @@ public class StudyPlanTests
     {
         // Arrange
         var studyPlan = CreateValidStudyPlan();
-        studyPlan.Desactivate();
+        studyPlan.Desactivate(FixedUpdatedAtUtc);
 
         // Act
-        studyPlan.Activate();
+        studyPlan.Activate(FixedUpdatedAtUtc.AddHours(1));
 
         // Assert
         Assert.True(studyPlan.Status);
@@ -267,13 +278,14 @@ public class StudyPlanTests
     {
         // Arrange
         var studyPlan = CreateValidStudyPlan();
-        studyPlan.Desactivate();
+        studyPlan.Desactivate(FixedUpdatedAtUtc);
+        var activatedAtUtc = FixedUpdatedAtUtc.AddHours(1);
 
         // Act
-        studyPlan.Activate();
+        studyPlan.Activate(activatedAtUtc);
 
         // Assert
-        Assert.NotNull(studyPlan.UpdatedAtUtc);
+        Assert.Equal(activatedAtUtc, studyPlan.UpdatedAtUtc);
     }
 
     [Fact]
@@ -281,7 +293,6 @@ public class StudyPlanTests
     {
         // Arrange
         var studyPlan = CreateValidStudyPlan();
-
         var newEffectiveFrom = new DateOnly(2027, 1, 15);
 
         // Act
@@ -289,16 +300,15 @@ public class StudyPlanTests
             "PLAN-2027",
             "Plan de Estudios Ingeniería en Software",
             "2.0",
-            newEffectiveFrom);
+            newEffectiveFrom,
+            FixedUpdatedAtUtc);
 
         // Assert
         Assert.Equal("PLAN-2027", studyPlan.Code);
-        Assert.Equal(
-            "Plan de Estudios Ingeniería en Software",
-            studyPlan.Name);
+        Assert.Equal("Plan de Estudios Ingeniería en Software", studyPlan.Name);
         Assert.Equal("2.0", studyPlan.Version);
         Assert.Equal(newEffectiveFrom, studyPlan.EffectiveFrom);
-        Assert.NotNull(studyPlan.UpdatedAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, studyPlan.UpdatedAtUtc);
     }
 
     [Theory]
@@ -315,7 +325,8 @@ public class StudyPlanTests
                 code,
                 "Nuevo Plan de Estudios",
                 "2.0",
-                new DateOnly(2027, 1, 15)));
+                new DateOnly(2027, 1, 15),
+                FixedUpdatedAtUtc));
     }
 
     [Theory]
@@ -332,7 +343,8 @@ public class StudyPlanTests
                 "PLAN-2027",
                 name,
                 "2.0",
-                new DateOnly(2027, 1, 15)));
+                new DateOnly(2027, 1, 15),
+                FixedUpdatedAtUtc));
     }
 
     [Theory]
@@ -349,7 +361,8 @@ public class StudyPlanTests
                 "PLAN-2027",
                 "Nuevo Plan de Estudios",
                 version,
-                new DateOnly(2027, 1, 15)));
+                new DateOnly(2027, 1, 15),
+                FixedUpdatedAtUtc));
     }
 
     [Fact]
@@ -364,7 +377,8 @@ public class StudyPlanTests
                 "PLAN-2027",
                 "Nuevo Plan de Estudios",
                 "2.0",
-                default));
+                default,
+                FixedUpdatedAtUtc));
     }
 
     [Fact]
@@ -378,7 +392,8 @@ public class StudyPlanTests
             "  plan-2027  ",
             "Nuevo Plan de Estudios",
             "2.0",
-            new DateOnly(2027, 1, 15));
+            new DateOnly(2027, 1, 15),
+            FixedUpdatedAtUtc);
 
         // Assert
         Assert.Equal("PLAN-2027", studyPlan.Code);
@@ -395,7 +410,8 @@ public class StudyPlanTests
             "PLAN-2027",
             "  Nuevo Plan de Estudios  ",
             "2.0",
-            new DateOnly(2027, 1, 15));
+            new DateOnly(2027, 1, 15),
+            FixedUpdatedAtUtc);
 
         // Assert
         Assert.Equal("Nuevo Plan de Estudios", studyPlan.Name);
@@ -412,7 +428,8 @@ public class StudyPlanTests
             "PLAN-2027",
             "Nuevo Plan de Estudios",
             "  2.0  ",
-            new DateOnly(2027, 1, 15));
+            new DateOnly(2027, 1, 15),
+            FixedUpdatedAtUtc);
 
         // Assert
         Assert.Equal("2.0", studyPlan.Version);
@@ -426,6 +443,7 @@ public class StudyPlanTests
             "PLAN-2026",
             "Plan de Estudios Ingeniería en Sistemas",
             "1.0",
-            new DateOnly(2026, 8, 1));
+            new DateOnly(2026, 8, 1),
+            FixedCreatedAtUtc);
     }
 }

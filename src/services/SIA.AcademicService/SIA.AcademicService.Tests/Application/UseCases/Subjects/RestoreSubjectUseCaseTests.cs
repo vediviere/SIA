@@ -4,11 +4,16 @@ using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Application.UseCases.Subjects;
 using SIA.AcademicService.Contracts.IntegrationEvents.Subjects;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.Subjects;
 
 public class RestoreSubjectUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedDeletedAtUtc = new(2026, 8, 2, 11, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedRestoredAtUtc = new(2026, 8, 3, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidSubject_ShouldRestoreSubject()
     {
@@ -17,9 +22,9 @@ public class RestoreSubjectUseCaseTests
         var subjectId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+        var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
-        subject.SoftDelete();
+        subject.SoftDelete(FixedDeletedAtUtc);
 
         var dataStoreMock = new Mock<ISubjectDataStore>();
 
@@ -33,13 +38,15 @@ public class RestoreSubjectUseCaseTests
                 It.IsAny<SubjectRestoredIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new RestoreSubjectUseCase(dataStoreMock.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreSubjectUseCase(dataStoreMock.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, subject.Id, correlationId, CancellationToken.None);
 
         // Assert
         Assert.True(subject.Status);
+        Assert.Equal(FixedRestoredAtUtc, subject.UpdatedAtUtc);
     }
 
     [Fact]
@@ -59,11 +66,12 @@ public class RestoreSubjectUseCaseTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((Subject?)null);
 
-        var useCase = new RestoreSubjectUseCase(dataStoreMock.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreSubjectUseCase(dataStoreMock.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<SubjectNotFoundException>(() =>
-            useCase.ExecuteAsync(tenantId,subjectId, correlationId,CancellationToken.None)
+            useCase.ExecuteAsync(tenantId, subjectId, correlationId, CancellationToken.None)
         );
 
         // Verify
@@ -82,9 +90,9 @@ public class RestoreSubjectUseCaseTests
         var tenantId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+        var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
-        subject.SoftDelete();
+        subject.SoftDelete(FixedDeletedAtUtc);
 
         var dataStoreMock = new Mock<ISubjectDataStore>();
 
@@ -107,10 +115,11 @@ public class RestoreSubjectUseCaseTests
                 })
             .Returns(Task.CompletedTask);
 
-        var useCase = new RestoreSubjectUseCase(dataStoreMock.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreSubjectUseCase(dataStoreMock.Object, timeProvider);
 
         // Act
-        await useCase.ExecuteAsync(tenantId,subject.Id,correlationId,CancellationToken.None);
+        await useCase.ExecuteAsync(tenantId, subject.Id, correlationId, CancellationToken.None);
 
         // Assert
         Assert.NotNull(capturedEvent);
@@ -120,6 +129,6 @@ public class RestoreSubjectUseCaseTests
         Assert.Equal(tenantId, capturedEvent.TenantId);
         Assert.Equal(subject.Id, capturedEvent.SubjectId);
         Assert.Equal(1, capturedEvent.Version);
-        Assert.NotEqual(default, capturedEvent.OccurredAtUtc);
+        Assert.Equal(FixedRestoredAtUtc, capturedEvent.OccurredAtUtc);
     }
 }

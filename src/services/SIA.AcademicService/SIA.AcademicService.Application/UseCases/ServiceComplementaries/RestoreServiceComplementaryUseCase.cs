@@ -1,19 +1,18 @@
 ﻿using SIA.AcademicService.Application.Common.Exceptions;
 using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Contracts.IntegrationEvents.ServiceComplementaries;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SIA.AcademicService.Application.UseCases.ServiceComplementaries;
 
 public sealed class RestoreServiceComplementaryUseCase
 {
     private readonly IServiceComplementaryDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public RestoreServiceComplementaryUseCase(IServiceComplementaryDataStore dataStore)
+    public RestoreServiceComplementaryUseCase(IServiceComplementaryDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task ExecuteAsync(
@@ -29,13 +28,14 @@ public sealed class RestoreServiceComplementaryUseCase
             throw new ServiceComplementaryNotFoundException(serviceComplementaryId);
         }
 
-        serviceComplementary.Restore();
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        serviceComplementary.Restore(now);
 
         var integrationEvent = new ServiceComplementaryRestoredIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = serviceComplementary.UpdatedAtUtc ?? DateTime.UtcNow,
+            OccurredAtUtc = now,
             TenantId = serviceComplementary.TenantId,
             ServiceComplementaryId = serviceComplementary.Id,
             Version = 1
