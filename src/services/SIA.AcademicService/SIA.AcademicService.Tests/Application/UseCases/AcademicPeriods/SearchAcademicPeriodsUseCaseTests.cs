@@ -8,6 +8,7 @@ namespace SIA.AcademicService.Tests.Application.UseCases.AcademicPeriods;
 
 public class SearchAcademicPeriodsUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
     private readonly Mock<IAcademicPeriodQueries> _queriesMock;
     private readonly SearchAcademicPeriodsUseCase _useCase;
 
@@ -165,6 +166,7 @@ public class SearchAcademicPeriodsUseCaseTests
             new DateOnly(2026, 3, 31),
             new DateOnly(2026, 4, 30),
             new DateOnly(2026, 5, 31),
-            new DateOnly(2026, 6, 30));
+            new DateOnly(2026, 6, 30),
+            FixedCreatedAtUtc);
     }
 }

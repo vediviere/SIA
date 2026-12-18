@@ -4,6 +4,9 @@ namespace SIA.AcademicService.Tests.Domain.Entities;
 
 public class StudyPlanSubjectTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedUpdatedAtUtc = new(2026, 8, 2, 12, 30, 0, DateTimeKind.Utc);
+
     [Fact]
     public void Constructor_WithValidData_ShouldCreate()
     {
@@ -21,6 +24,7 @@ public class StudyPlanSubjectTests
             1,
             6,
             true,
+            FixedCreatedAtUtc,
             prerequisiteId);
 
         // Assert
@@ -33,7 +37,7 @@ public class StudyPlanSubjectTests
         Assert.Equal(6, studyPlanSubject.Credits);
         Assert.True(studyPlanSubject.IsRequired);
         Assert.True(studyPlanSubject.Status);
-        Assert.NotEqual(default, studyPlanSubject.CreatedAtUtc);
+        Assert.Equal(FixedCreatedAtUtc, studyPlanSubject.CreatedAtUtc);
         Assert.Null(studyPlanSubject.UpdatedAtUtc);
     }
 
@@ -47,7 +51,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<ArgumentException>(() =>
-            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, false));
+            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, false, FixedCreatedAtUtc));
     }
 
     [Fact]
@@ -60,7 +64,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<ArgumentException>(() =>
-            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, false));
+            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, false, FixedCreatedAtUtc));
     }
 
     [Fact]
@@ -73,7 +77,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<ArgumentException>(() =>
-            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, false));
+            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, false, FixedCreatedAtUtc));
     }
 
     [Theory]
@@ -88,7 +92,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new StudyPlanSubject(tenantId, studyPlanId, subjectId, semester, 6, false));
+            new StudyPlanSubject(tenantId, studyPlanId, subjectId, semester, 6, false, FixedCreatedAtUtc));
     }
 
     [Theory]
@@ -103,7 +107,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, credits, false));
+            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, credits, false, FixedCreatedAtUtc));
     }
 
     [Fact]
@@ -116,7 +120,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<InvalidOperationException>(() =>
-            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, true, subjectId));
+            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, true, FixedCreatedAtUtc, subjectId));
     }
 
     [Fact]
@@ -129,7 +133,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<InvalidOperationException>(() =>
-            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, true, null));
+            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, true, FixedCreatedAtUtc, null));
     }
 
     [Fact]
@@ -143,7 +147,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<InvalidOperationException>(() =>
-            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, false, prerequisiteId));
+            new StudyPlanSubject(tenantId, studyPlanId, subjectId, 1, 6, false, FixedCreatedAtUtc, prerequisiteId));
     }
 
     [Fact]
@@ -153,7 +157,7 @@ public class StudyPlanSubjectTests
         var studyPlanSubject = CreateValidEntity();
 
         // Act
-        studyPlanSubject.SoftDelete();
+        studyPlanSubject.SoftDelete(FixedUpdatedAtUtc);
 
         // Assert
         Assert.False(studyPlanSubject.Status);
@@ -166,10 +170,10 @@ public class StudyPlanSubjectTests
         var studyPlanSubject = CreateValidEntity();
 
         // Act
-        studyPlanSubject.SoftDelete();
+        studyPlanSubject.SoftDelete(FixedUpdatedAtUtc);
 
         // Assert
-        Assert.NotNull(studyPlanSubject.UpdatedAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, studyPlanSubject.UpdatedAtUtc);
     }
 
     [Fact]
@@ -177,10 +181,10 @@ public class StudyPlanSubjectTests
     {
         // Arrange
         var studyPlanSubject = CreateValidEntity();
-        studyPlanSubject.SoftDelete();
+        studyPlanSubject.SoftDelete(FixedUpdatedAtUtc);
 
         // Act
-        studyPlanSubject.Restore();
+        studyPlanSubject.Restore(FixedUpdatedAtUtc.AddHours(1));
 
         // Assert
         Assert.True(studyPlanSubject.Status);
@@ -191,13 +195,14 @@ public class StudyPlanSubjectTests
     {
         // Arrange
         var studyPlanSubject = CreateValidEntity();
-        studyPlanSubject.SoftDelete();
+        studyPlanSubject.SoftDelete(FixedUpdatedAtUtc);
+        var restoredAtUtc = FixedUpdatedAtUtc.AddHours(1);
 
         // Act
-        studyPlanSubject.Restore();
+        studyPlanSubject.Restore(restoredAtUtc);
 
         // Assert
-        Assert.NotNull(studyPlanSubject.UpdatedAtUtc);
+        Assert.Equal(restoredAtUtc, studyPlanSubject.UpdatedAtUtc);
     }
 
     [Fact]
@@ -208,14 +213,14 @@ public class StudyPlanSubjectTests
         var newPrerequisiteId = Guid.NewGuid();
 
         // Act
-        studyPlanSubject.Update(3, 8, true, newPrerequisiteId);
+        studyPlanSubject.Update(3, 8, true, newPrerequisiteId, FixedUpdatedAtUtc);
 
         // Assert
         Assert.Equal(3, studyPlanSubject.Semester);
         Assert.Equal(8, studyPlanSubject.Credits);
         Assert.True(studyPlanSubject.IsRequired);
         Assert.Equal(newPrerequisiteId, studyPlanSubject.PrerequisiteSubjectId);
-        Assert.NotNull(studyPlanSubject.UpdatedAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, studyPlanSubject.UpdatedAtUtc);
     }
 
     [Theory]
@@ -228,7 +233,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            studyPlanSubject.Update(semester, 8, false, null));
+            studyPlanSubject.Update(semester, 8, false, null, FixedUpdatedAtUtc));
     }
 
     [Theory]
@@ -241,7 +246,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            studyPlanSubject.Update(3, credits, false, null));
+            studyPlanSubject.Update(3, credits, false, null, FixedUpdatedAtUtc));
     }
 
     [Fact]
@@ -252,7 +257,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<InvalidOperationException>(() =>
-            studyPlanSubject.Update(3, 8, true, studyPlanSubject.SubjectId));
+            studyPlanSubject.Update(3, 8, true, studyPlanSubject.SubjectId, FixedUpdatedAtUtc));
     }
 
     [Fact]
@@ -263,7 +268,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<InvalidOperationException>(() =>
-            studyPlanSubject.Update(3, 8, true, null));
+            studyPlanSubject.Update(3, 8, true, null, FixedUpdatedAtUtc));
     }
 
     [Fact]
@@ -275,7 +280,7 @@ public class StudyPlanSubjectTests
 
         // Act & Assert
         Assert.Throws<InvalidOperationException>(() =>
-            studyPlanSubject.Update(3, 8, false, prerequisiteId));
+            studyPlanSubject.Update(3, 8, false, prerequisiteId, FixedUpdatedAtUtc));
     }
 
     private static StudyPlanSubject CreateValidEntity()
@@ -287,6 +292,7 @@ public class StudyPlanSubjectTests
             1,
             6,
             false,
+            FixedCreatedAtUtc,
             null);
     }
 }

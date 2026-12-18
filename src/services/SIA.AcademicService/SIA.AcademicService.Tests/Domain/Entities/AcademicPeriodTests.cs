@@ -1,12 +1,12 @@
 ﻿using SIA.AcademicService.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SIA.AcademicService.Tests.Domain.Entities
 {
     public class AcademicPeriodTests
     {
+        private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+        private static readonly DateTime FixedUpdatedAtUtc = new(2026, 8, 2, 12, 30, 0, DateTimeKind.Utc);
+
         [Fact]
         public void Constructor_WithValidData_ShouldCreateAcademicPeriod()
         {
@@ -27,21 +27,21 @@ namespace SIA.AcademicService.Tests.Domain.Entities
 
             // Act
             var academicPeriod = new AcademicPeriod(
-                    tenantId,
-                    "2026-2",
-                    "Periodo Agosto-Diciembre 2026",
-                    startDate,
-                    endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                );
+                tenantId,
+                "2026-2",
+                "Periodo Agosto-Diciembre 2026",
+                startDate,
+                endDate,
+                academicLoadProcessStartDate,
+                academicLoadProcessEndDate,
+                enrollmentProcessStartDate,
+                enrollmentProcessEndDate,
+                planningSubmissionDate,
+                firstPartialGradeReportDate,
+                secondPartialGradeReportDate,
+                thirdPartialGradeReportDate,
+                finalMinutesSubmissionDate,
+                FixedCreatedAtUtc);
 
             // Assert
             Assert.NotEqual(Guid.Empty, academicPeriod.Id);
@@ -51,9 +51,8 @@ namespace SIA.AcademicService.Tests.Domain.Entities
             Assert.Equal(startDate, academicPeriod.StartDate);
             Assert.Equal(endDate, academicPeriod.EndDate);
             Assert.True(academicPeriod.Status);
-            Assert.NotEqual(default, academicPeriod.CreatedAtUtc);
+            Assert.Equal(FixedCreatedAtUtc, academicPeriod.CreatedAtUtc);
             Assert.Null(academicPeriod.UpdatedAtUtc);
-
         }
 
         [Fact]
@@ -64,15 +63,6 @@ namespace SIA.AcademicService.Tests.Domain.Entities
             var processDate = new DateOnly(2026, 8, 01);
             var startDate = new DateOnly(2026, 8, 1);
             var endDate = new DateOnly(2026, 12, 15);
-            var academicLoadProcessStartDate = processDate;
-            var academicLoadProcessEndDate = processDate;
-            var enrollmentProcessStartDate = processDate;
-            var enrollmentProcessEndDate = processDate;
-            var planningSubmissionDate = processDate;
-            var firstPartialGradeReportDate = processDate;
-            var secondPartialGradeReportDate = processDate;
-            var thirdPartialGradeReportDate = processDate;
-            var finalMinutesSubmissionDate = processDate;
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
@@ -82,38 +72,28 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                     "Periodo Agosto-Diciembre 2026",
                     startDate,
                     endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                )
-            );
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    FixedCreatedAtUtc));
         }
 
         [Theory]
         [InlineData("")]
         [InlineData("    ")]
-        public void Constructor_WithInvalidCode_ShouldThrowArgumentException( string code)
+        public void Constructor_WithInvalidCode_ShouldThrowArgumentException(string code)
         {
             // Arrange
             var tenantId = Guid.NewGuid();
             var processDate = new DateOnly(2026, 8, 01);
             var startDate = new DateOnly(2026, 8, 1);
             var endDate = new DateOnly(2026, 12, 15);
-            var academicLoadProcessStartDate = processDate;
-            var academicLoadProcessEndDate = processDate;
-            var enrollmentProcessStartDate = processDate;
-            var enrollmentProcessEndDate = processDate;
-            var planningSubmissionDate = processDate;
-            var firstPartialGradeReportDate = processDate;
-            var secondPartialGradeReportDate = processDate;
-            var thirdPartialGradeReportDate = processDate;
-            var finalMinutesSubmissionDate = processDate;
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
@@ -123,17 +103,16 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                     "Periodo Agosto-Diciembre 2026",
                     startDate,
                     endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                )
-            );
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    FixedCreatedAtUtc));
         }
 
         [Theory]
@@ -146,15 +125,6 @@ namespace SIA.AcademicService.Tests.Domain.Entities
             var processDate = new DateOnly(2026, 8, 01);
             var startDate = new DateOnly(2026, 8, 1);
             var endDate = new DateOnly(2026, 12, 15);
-            var academicLoadProcessStartDate = processDate;
-            var academicLoadProcessEndDate = processDate;
-            var enrollmentProcessStartDate = processDate;
-            var enrollmentProcessEndDate = processDate;
-            var planningSubmissionDate = processDate;
-            var firstPartialGradeReportDate = processDate;
-            var secondPartialGradeReportDate = processDate;
-            var thirdPartialGradeReportDate = processDate;
-            var finalMinutesSubmissionDate = processDate;
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
@@ -164,17 +134,16 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                     name,
                     startDate,
                     endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                )
-            );
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    FixedCreatedAtUtc));
         }
 
         [Fact]
@@ -185,15 +154,6 @@ namespace SIA.AcademicService.Tests.Domain.Entities
             var processDate = new DateOnly(2026, 8, 01);
             var startDate = new DateOnly(2026, 8, 15);
             var endDate = new DateOnly(2026, 8, 1);
-            var academicLoadProcessStartDate = processDate;
-            var academicLoadProcessEndDate = processDate;
-            var enrollmentProcessStartDate = processDate;
-            var enrollmentProcessEndDate = processDate;
-            var planningSubmissionDate = processDate;
-            var firstPartialGradeReportDate = processDate;
-            var secondPartialGradeReportDate = processDate;
-            var thirdPartialGradeReportDate = processDate;
-            var finalMinutesSubmissionDate = processDate;
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
@@ -203,17 +163,16 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                     "Periodo Agosto-Diciembre 2026",
                     startDate,
                     endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                )
-            );
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    processDate,
+                    FixedCreatedAtUtc));
         }
 
         [Fact]
@@ -223,39 +182,27 @@ namespace SIA.AcademicService.Tests.Domain.Entities
             var tenantId = Guid.NewGuid();
             var code = "  periodo-2026-2  ";
             var processDate = new DateOnly(2026, 8, 01);
-            var startDate = new DateOnly(2026, 8, 15);
-            var endDate = new DateOnly(2026, 8, 16);
-            var academicLoadProcessStartDate = processDate;
-            var academicLoadProcessEndDate = processDate;
-            var enrollmentProcessStartDate = processDate;
-            var enrollmentProcessEndDate = processDate;
-            var planningSubmissionDate = processDate;
-            var firstPartialGradeReportDate = processDate;
-            var secondPartialGradeReportDate = processDate;
-            var thirdPartialGradeReportDate = processDate;
-            var finalMinutesSubmissionDate = processDate;
 
             // Act
             var academicPeriod = new AcademicPeriod(
-                    tenantId,
-                    code,
-                    "Periodo Agosto-Diciembre 2026",
-                    startDate,
-                    endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                );
+                tenantId,
+                code,
+                "Periodo Agosto-Diciembre 2026",
+                new DateOnly(2026, 8, 15),
+                new DateOnly(2026, 8, 16),
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                FixedCreatedAtUtc);
 
             // Assert
             Assert.Equal("PERIODO-2026-2", academicPeriod.Code);
-
         }
 
         [Fact]
@@ -265,80 +212,39 @@ namespace SIA.AcademicService.Tests.Domain.Entities
             var tenantId = Guid.NewGuid();
             var name = " Periodo Agosto-Diciembre 2026 ";
             var processDate = new DateOnly(2026, 8, 01);
-            var startDate = new DateOnly(2026, 8, 15);
-            var endDate = new DateOnly(2026, 8, 16);
-            var academicLoadProcessStartDate = processDate;
-            var academicLoadProcessEndDate = processDate;
-            var enrollmentProcessStartDate = processDate;
-            var enrollmentProcessEndDate = processDate;
-            var planningSubmissionDate = processDate;
-            var firstPartialGradeReportDate = processDate;
-            var secondPartialGradeReportDate = processDate;
-            var thirdPartialGradeReportDate = processDate;
-            var finalMinutesSubmissionDate = processDate;
 
             // Act
             var academicPeriod = new AcademicPeriod(
-                    tenantId,
-                    "periodo-2026-2",
-                    name,
-                    startDate,
-                    endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                );
+                tenantId,
+                "periodo-2026-2",
+                name,
+                new DateOnly(2026, 8, 15),
+                new DateOnly(2026, 8, 16),
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                FixedCreatedAtUtc);
 
-            // Assert 
+            // Assert
             Assert.Equal("Periodo Agosto-Diciembre 2026", academicPeriod.Name);
-
         }
 
         [Fact]
         public void Deactivate_ShouldSetStatusToFalse()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var processDate = new DateOnly(2026, 8, 01);
-            var startDate = new DateOnly(2026, 8, 15);
-            var endDate = new DateOnly(2026, 8, 16);
-            var academicLoadProcessStartDate = processDate;
-            var academicLoadProcessEndDate = processDate;
-            var enrollmentProcessStartDate = processDate;
-            var enrollmentProcessEndDate = processDate;
-            var planningSubmissionDate = processDate;
-            var firstPartialGradeReportDate = processDate;
-            var secondPartialGradeReportDate = processDate;
-            var thirdPartialGradeReportDate = processDate;
-            var finalMinutesSubmissionDate = processDate;
-
-            var academicPeriod = new AcademicPeriod(
-                    tenantId,
-                    "periodo-2026-2",
-                    "Periodo Agosto-Diciembre 2026",
-                    startDate,
-                    endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                );
+            var academicPeriod = CreateValidAcademicPeriod();
 
             // Act
-            academicPeriod.Deactivate();
+            academicPeriod.Deactivate(FixedUpdatedAtUtc);
 
-            //Assert
+            // Assert
             Assert.False(academicPeriod.Status);
         }
 
@@ -346,85 +252,26 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void Deactivate_ShouldSetUpdatedAtUtc()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var processDate = new DateOnly(2026, 8, 01);
-            var startDate = new DateOnly(2026, 8, 15);
-            var endDate = new DateOnly(2026, 8, 16);
-            var academicLoadProcessStartDate = processDate;
-            var academicLoadProcessEndDate = processDate;
-            var enrollmentProcessStartDate = processDate;
-            var enrollmentProcessEndDate = processDate;
-            var planningSubmissionDate = processDate;
-            var firstPartialGradeReportDate = processDate;
-            var secondPartialGradeReportDate = processDate;
-            var thirdPartialGradeReportDate = processDate;
-            var finalMinutesSubmissionDate = processDate;
-
-            var academicPeriod = new AcademicPeriod(
-                    tenantId,
-                    "periodo-2026-2",
-                    "Periodo Agosto-Diciembre 2026",
-                    startDate,
-                    endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                );
+            var academicPeriod = CreateValidAcademicPeriod();
 
             // Act
-            academicPeriod.Deactivate();
+            academicPeriod.Deactivate(FixedUpdatedAtUtc);
 
             // Assert
-            Assert.NotNull(academicPeriod.UpdatedAtUtc);
+            Assert.Equal(FixedUpdatedAtUtc, academicPeriod.UpdatedAtUtc);
         }
 
         [Fact]
         public void Activate_ShouldSetStatusToTrue()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var processDate = new DateOnly(2026, 8, 01);
-            var startDate = new DateOnly(2026, 8, 15);
-            var endDate = new DateOnly(2026, 8, 16);
-            var academicLoadProcessStartDate = processDate;
-            var academicLoadProcessEndDate = processDate;
-            var enrollmentProcessStartDate = processDate;
-            var enrollmentProcessEndDate = processDate;
-            var planningSubmissionDate = processDate;
-            var firstPartialGradeReportDate = processDate;
-            var secondPartialGradeReportDate = processDate;
-            var thirdPartialGradeReportDate = processDate;
-            var finalMinutesSubmissionDate = processDate;
-
-            var academicPeriod = new AcademicPeriod(
-                    tenantId,
-                    "periodo-2026-2",
-                    "Periodo Agosto-Diciembre 2026",
-                    startDate,
-                    endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                );
-
-            academicPeriod.Deactivate();
+            var academicPeriod = CreateValidAcademicPeriod();
+            academicPeriod.Deactivate(FixedUpdatedAtUtc);
 
             // Act
-            academicPeriod.Activate();
+            academicPeriod.Activate(FixedUpdatedAtUtc.AddHours(1));
 
-            //Assert
+            // Assert
             Assert.True(academicPeriod.Status);
         }
 
@@ -432,105 +279,47 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void Activate_ShouldSetUpdatedAtUtc()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var processDate = new DateOnly(2026, 8, 01);
-            var startDate = new DateOnly(2026, 8, 15);
-            var endDate = new DateOnly(2026, 8, 16);
-            var academicLoadProcessStartDate = processDate;
-            var academicLoadProcessEndDate = processDate;
-            var enrollmentProcessStartDate = processDate;
-            var enrollmentProcessEndDate = processDate;
-            var planningSubmissionDate = processDate;
-            var firstPartialGradeReportDate = processDate;
-            var secondPartialGradeReportDate = processDate;
-            var thirdPartialGradeReportDate = processDate;
-            var finalMinutesSubmissionDate = processDate;
-
-            var academicPeriod = new AcademicPeriod(
-                    tenantId,
-                    "periodo-2026-2",
-                    "Periodo Agosto-Diciembre 2026",
-                    startDate,
-                    endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                );
-
-            academicPeriod.Deactivate();
+            var academicPeriod = CreateValidAcademicPeriod();
+            academicPeriod.Deactivate(FixedUpdatedAtUtc);
+            var activatedAtUtc = FixedUpdatedAtUtc.AddHours(1);
 
             // Act
-            academicPeriod.Activate();
+            academicPeriod.Activate(activatedAtUtc);
 
-            //Assert
-            Assert.NotNull(academicPeriod.UpdatedAtUtc);
+            // Assert
+            Assert.Equal(activatedAtUtc, academicPeriod.UpdatedAtUtc);
         }
 
         [Fact]
         public void Update_WithValidData_ShouldUpdateAcademicPeriod()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
             var processDate = new DateOnly(2026, 8, 01);
-            var startDate = new DateOnly(2026, 8, 15);
-            var endDate = new DateOnly(2026, 8, 16);
-            var academicLoadProcessStartDate = processDate;
-            var academicLoadProcessEndDate = processDate;
-            var enrollmentProcessStartDate = processDate;
-            var enrollmentProcessEndDate = processDate;
-            var planningSubmissionDate = processDate;
-            var firstPartialGradeReportDate = processDate;
-            var secondPartialGradeReportDate = processDate;
-            var thirdPartialGradeReportDate = processDate;
-            var finalMinutesSubmissionDate = processDate;
+            var academicPeriod = CreateValidAcademicPeriod();
 
-            var academicPeriod = new AcademicPeriod(
-                    tenantId,
-                    "periodo-2026-2",
-                    "Periodo Agosto-Diciembre 2026",
-                    startDate,
-                    endDate,
-                    academicLoadProcessStartDate,
-                    academicLoadProcessEndDate,
-                    enrollmentProcessStartDate,
-                    enrollmentProcessEndDate,
-                    planningSubmissionDate,
-                    firstPartialGradeReportDate,
-                    secondPartialGradeReportDate,
-                    thirdPartialGradeReportDate,
-                    finalMinutesSubmissionDate
-                );
-
-            //Act
+            // Act
             academicPeriod.Update(
                 "periodo-2026-1",
                 "Periodo Enero-Julio 2026",
-                new DateOnly(2026,1,15),
-                new DateOnly(2026,1,16),
-                academicLoadProcessStartDate,
-                academicLoadProcessEndDate,
-                enrollmentProcessStartDate,
-                enrollmentProcessEndDate,
-                planningSubmissionDate,
-                firstPartialGradeReportDate,
-                secondPartialGradeReportDate,
-                thirdPartialGradeReportDate,
-                finalMinutesSubmissionDate
-                );
+                new DateOnly(2026, 1, 15),
+                new DateOnly(2026, 1, 16),
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                FixedUpdatedAtUtc);
 
-
-            //Assert
-            Assert.Equal("PERIODO-2026-1",academicPeriod.Code);
+            // Assert
+            Assert.Equal("PERIODO-2026-1", academicPeriod.Code);
             Assert.Equal("Periodo Enero-Julio 2026", academicPeriod.Name);
-            Assert.Equal(new DateOnly(2026,1,15), academicPeriod.StartDate);
+            Assert.Equal(new DateOnly(2026, 1, 15), academicPeriod.StartDate);
             Assert.Equal(new DateOnly(2026, 1, 16), academicPeriod.EndDate);
-            Assert.NotNull(academicPeriod.UpdatedAtUtc);
+            Assert.Equal(FixedUpdatedAtUtc, academicPeriod.UpdatedAtUtc);
         }
 
         [Theory]
@@ -539,27 +328,8 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void Update_WithInvalidCode_ShouldThrowArgumentException(string code)
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
             var processDate = new DateOnly(2026, 8, 1);
-            var startDate = new DateOnly(2026, 8, 15);
-            var endDate = new DateOnly(2026, 8, 16);
-
-            var academicPeriod = new AcademicPeriod(
-                tenantId,
-                "PERIODO-2026-2",
-                "Periodo Agosto-Diciembre 2026",
-                startDate,
-                endDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate
-            );
+            var academicPeriod = CreateValidAcademicPeriod();
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
@@ -576,9 +346,8 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                     processDate,
                     processDate,
                     processDate,
-                    processDate
-                )
-            );
+                    processDate,
+                    FixedUpdatedAtUtc));
         }
 
         [Theory]
@@ -587,27 +356,8 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void Update_WithInvalidName_ShouldThrowArgumentException(string name)
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
             var processDate = new DateOnly(2026, 8, 1);
-            var startDate = new DateOnly(2026, 8, 15);
-            var endDate = new DateOnly(2026, 8, 16);
-
-            var academicPeriod = new AcademicPeriod(
-                tenantId,
-                "PERIODO-2026-2",
-                "Periodo Agosto-Diciembre 2026",
-                startDate,
-                endDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate
-            );
+            var academicPeriod = CreateValidAcademicPeriod();
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
@@ -624,34 +374,16 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                     processDate,
                     processDate,
                     processDate,
-                    processDate
-                )
-            );
+                    processDate,
+                    FixedUpdatedAtUtc));
         }
 
         [Fact]
         public void Update_WithEndDateBeforeStartDate_ShouldThrowArgumentException()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
             var processDate = new DateOnly(2026, 8, 1);
-
-            var academicPeriod = new AcademicPeriod(
-                tenantId,
-                "PERIODO-2026-2",
-                "Periodo Agosto-Diciembre 2026",
-                new DateOnly(2026, 8, 15),
-                new DateOnly(2026, 8, 16),
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate,
-                processDate
-            );
+            var academicPeriod = CreateValidAcademicPeriod();
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
@@ -668,10 +400,29 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                     processDate,
                     processDate,
                     processDate,
-                    processDate
-                )
-            );
+                    processDate,
+                    FixedUpdatedAtUtc));
         }
 
+        private static AcademicPeriod CreateValidAcademicPeriod()
+        {
+            var processDate = new DateOnly(2026, 8, 1);
+            return new AcademicPeriod(
+                Guid.NewGuid(),
+                "PERIODO-2026-2",
+                "Periodo Agosto-Diciembre 2026",
+                new DateOnly(2026, 8, 15),
+                new DateOnly(2026, 8, 16),
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                processDate,
+                FixedCreatedAtUtc);
+        }
     }
 }

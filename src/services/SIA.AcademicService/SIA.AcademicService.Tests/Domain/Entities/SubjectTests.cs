@@ -4,17 +4,19 @@ namespace SIA.AcademicService.Tests.Domain.Entities
 {
     public class SubjectTests
     {
+        private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+        private static readonly DateTime FixedUpdatedAtUtc = new(2026, 8, 2, 12, 30, 0, DateTimeKind.Utc);
+
         [Fact]
         public void Constructor_WithValidData_ShouldCreateSubject()
         {
-            // Arrange (preparar)
+            // Arrange
             var tenantId = Guid.NewGuid();
 
+            // Act
+            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
-            // Act (ejecutar)
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
-
-            // Assert (Verificar)
+            // Assert
             Assert.NotEqual(Guid.Empty, subject.Id);
             Assert.Equal(tenantId, subject.TenantId);
             Assert.Equal("MAT-001", subject.Code);
@@ -24,19 +26,19 @@ namespace SIA.AcademicService.Tests.Domain.Entities
             Assert.Equal(2, subject.PracticeHours);
             Assert.Equal(6, subject.Credits);
             Assert.True(subject.Status);
+            Assert.Equal(FixedCreatedAtUtc, subject.CreatedAtUtc);
             Assert.Null(subject.UpdatedAtUtc);
         }
 
         [Fact]
         public void Constructor_WithEmptyTenantId_ShouldThrowArgumentException()
         {
-            // Arrange (preparar)
+            // Arrange
             var tenantId = Guid.Empty;
 
-            // Act & Assert (ejecutar y verficar)
+            // Act & Assert
             Assert.Throws<ArgumentException>(() =>
-                new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6)
-            );
+                new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc));
         }
 
         [Fact]
@@ -44,12 +46,10 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         {
             // Arrange
             var tenantId = Guid.NewGuid();
-            var code = string.Empty;
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
-                new Subject(tenantId, code, "Matemáticas", 1, 4, 2, 6)
-            );
+                new Subject(tenantId, string.Empty, "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc));
         }
 
         [Fact]
@@ -57,66 +57,57 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         {
             // Arrange
             var tenantId = Guid.NewGuid();
-            var code = "   ";
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
-                new Subject(tenantId, code, "Matemáticas", 1, 4, 2, 6))
-            ;
+                new Subject(tenantId, "   ", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc));
         }
 
         [Fact]
         public void Constructor_WithCodeContainingSpaces_ShouldNormalizeCode()
         {
-            // Arrange (preparar)
+            // Arrange
             var tenantId = Guid.NewGuid();
-            var code = "  mat-001  ";
 
-            // Act (ejecutar)
-            var subject = new Subject(tenantId, code, "Matemáticas", 1, 4, 2, 6);
+            // Act
+            var subject = new Subject(tenantId, "  mat-001  ", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
-            // Assert (verificar)
+            // Assert
             Assert.Equal("MAT-001", subject.Code);
         }
 
         [Fact]
         public void Constructor_WithEmptyName_ShouldThrowArgumentException()
         {
-            // Arrange (preparar)
+            // Arrange
             var tenantId = Guid.NewGuid();
-            var name = string.Empty;
 
-            //Act & Assert (ejecutar y verificar)
+            // Act & Assert
             Assert.Throws<ArgumentException>(() =>
-                new Subject(tenantId, "MAT-001", name, 1, 4, 2, 6)
-            );
+                new Subject(tenantId, "MAT-001", string.Empty, 1, 4, 2, 6, FixedCreatedAtUtc));
         }
 
         [Fact]
         public void Constructor_WithWhitespaceName_ShouldThrowArgumentException()
         {
-            //Arrange (preparar)
+            // Arrange
             var tenantId = Guid.NewGuid();
-            var name = "   ";
 
-            // Act & Assert (ejecutar y verificar)
+            // Act & Assert
             Assert.Throws<ArgumentException>(() =>
-                new Subject(tenantId, "MAT-001", name, 1, 4, 2, 6)
-            );
+                new Subject(tenantId, "MAT-001", "   ", 1, 4, 2, 6, FixedCreatedAtUtc));
         }
 
         [Fact]
         public void Constructor_WithNameContainingSpaces_ShouldNormalizeName()
         {
-            //Arrange (preparar)
+            // Arrange
             var tenantId = Guid.NewGuid();
-            var name = "  Matemáticas  ";
-            var code = "MAT-001";
 
-            //Act (ejecutar)
-            var subject = new Subject(tenantId, code, name, 1, 4, 2, 6);
+            // Act
+            var subject = new Subject(tenantId, "MAT-001", "  Matemáticas  ", 1, 4, 2, 6, FixedCreatedAtUtc);
 
-            //Assert (verificar)
+            // Assert
             Assert.Equal("Matemáticas", subject.Name);
         }
 
@@ -125,87 +116,75 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         {
             // Arrange
             var tenantId = Guid.NewGuid();
-            var semester = 0;
 
             // Act & Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                new Subject(tenantId, "MAT-001", "Matemáticas", semester, 4, 2, 6)
-            );
+                new Subject(tenantId, "MAT-001", "Matemáticas", 0, 4, 2, 6, FixedCreatedAtUtc));
         }
 
         [Fact]
         public void Constructor_WithNegativeSemester_ShouldThrowArgumentOutOfRangeException()
         {
-            // Arrange (preparar)
+            // Arrange
             var tenantId = Guid.NewGuid();
-            var semester = -1;
 
-            // Act & Assert (ejecutar y verificar)
+            // Act & Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                new Subject(tenantId, "MAT-001", "Matemáticas", semester, 4, 2, 6)
-            );
+                new Subject(tenantId, "MAT-001", "Matemáticas", -1, 4, 2, 6, FixedCreatedAtUtc));
         }
 
         [Fact]
         public void Constructor_WithNegativeTheoryHours_ShouldThrowArgumentOutOfRangeException()
         {
-            // Arrange (oreparar)
+            // Arrange
             var tenantId = Guid.NewGuid();
-            var theoryHours = -1;
 
-            // Act & Assert (ejecutar y verificar)
+            // Act & Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                new Subject(tenantId, "MAT-001", "Matemáticas", 1, theoryHours, 2, 6)
-            );
+                new Subject(tenantId, "MAT-001", "Matemáticas", 1, -1, 2, 6, FixedCreatedAtUtc));
         }
 
         [Fact]
         public void Constructor_WithNegativePracticeHours_ShouldThrowArgumentOutOfRangeException()
         {
-            // Arrange (preparar)
+            // Arrange
             var tenantId = Guid.NewGuid();
-            var practiceHours = -1;
 
-            // Act & Assert (ejecutar y verificar)
+            // Act & Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, practiceHours, 6)
-            );
+                new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, -1, 6, FixedCreatedAtUtc));
         }
 
         [Fact]
         public void Constructor_WithNegativeCredits_ShouldThrowArgumentOutOfRangeException()
         {
-            // Arrange (preparar)
+            // Arrange
             var tenantId = Guid.NewGuid();
-            var credits = -1;
 
-            // Act & Assert (ejecutar y verificar)
+            // Act & Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, credits));
+                new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, -1, FixedCreatedAtUtc));
         }
 
         [Fact]
         public void Constructor_WithZeroCredits_ShouldThrowArgumentOutOfRangeException()
         {
-            // Arrange (preparar)
+            // Arrange
             var tenantId = Guid.NewGuid();
-            var credits = 0;
 
-            // Act & Assert (ejecutar y verificar)
+            // Act & Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, credits));
+                new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 0, FixedCreatedAtUtc));
         }
 
         [Fact]
         public void Update_WithValidData_ShouldUpdateSubject()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act
-            subject.Update("MAT-002", "Cálculo", 2, 5, 3, 8);
+            subject.Update("MAT-002", "Cálculo", 2, 5, 3, 8, FixedUpdatedAtUtc);
 
             // Assert
             Assert.Equal("MAT-002", subject.Code);
@@ -220,12 +199,10 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void Update_WithUnnormalizedData_ShouldNormalizeSubject()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act
-            subject.Update("  mat-002  ", "  Cálculo  ", 2, 5, 3, 8);
+            subject.Update("  mat-002  ", "  Cálculo  ", 2, 5, 3, 8, FixedUpdatedAtUtc);
 
             // Assert
             Assert.Equal("MAT-002", subject.Code);
@@ -236,94 +213,70 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void Update_WithValidData_ShouldSetUpdatedAtUtc()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
-
-            var beforeUpdate = DateTime.UtcNow;
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act
-            subject.Update("MAT-002", "Cálculo", 2, 5, 3, 8);
-
-            var afterUpdate = DateTime.UtcNow;
+            subject.Update("MAT-002", "Cálculo", 2, 5, 3, 8, FixedUpdatedAtUtc);
 
             // Assert
-            Assert.NotNull(subject.UpdatedAtUtc);
-            Assert.True(subject.UpdatedAtUtc.Value >= beforeUpdate);
-            Assert.True(subject.UpdatedAtUtc.Value <= afterUpdate);
+            Assert.Equal(FixedUpdatedAtUtc, subject.UpdatedAtUtc);
         }
 
         [Fact]
         public void Update_WithValidData_ShouldPreserveCreatedAtUtc()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
-
-            var createdAt = subject.CreatedAtUtc;
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act
-            subject.Update("MAT-002", "Cálculo", 2, 5, 3, 8);
+            subject.Update("MAT-002", "Cálculo", 2, 5, 3, 8, FixedUpdatedAtUtc);
 
             // Assert
-            Assert.Equal(createdAt, subject.CreatedAtUtc);
+            Assert.Equal(FixedCreatedAtUtc, subject.CreatedAtUtc);
         }
 
         [Fact]
         public void Update_WithEmptyCode_ShouldThrowArgumentException()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var code = string.Empty;
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
-                subject.Update(code, "Cálculo", 2, 5, 3, 8));
+                subject.Update(string.Empty, "Cálculo", 2, 5, 3, 8, FixedUpdatedAtUtc));
         }
 
         [Fact]
         public void Update_WithWhitespaceCode_ShouldThrowArgumentException()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var code = "   ";
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
-                subject.Update(code, "Cálculo", 2, 5, 3, 8));
+                subject.Update("   ", "Cálculo", 2, 5, 3, 8, FixedUpdatedAtUtc));
         }
 
         [Fact]
         public void Update_WithEmptyName_ShouldThrowArgumentException()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var name = string.Empty;
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
-                subject.Update("MAT-001", name, 1, 2, 2, 6));
+                subject.Update("MAT-001", string.Empty, 1, 2, 2, 6, FixedUpdatedAtUtc));
         }
 
         [Fact]
         public void Update_WithWhitespaceName_ShouldThrowArgumentException()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var name = "   ";
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
-                subject.Update("MAT-001", name, 1, 2, 2, 6));
+                subject.Update("MAT-001", "   ", 1, 2, 2, 6, FixedUpdatedAtUtc));
         }
 
         [Theory]
@@ -332,41 +285,33 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void Update_WithInvalidSemester_ShouldThrowArgumentOutOfRangeException(int semester)
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act & Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                subject.Update("MAT-001", "Matemáticas", semester, 2, 2, 6));
+                subject.Update("MAT-001", "Matemáticas", semester, 2, 2, 6, FixedUpdatedAtUtc));
         }
 
         [Fact]
         public void Update_WithNegativeTheoryHours_ShouldThrowArgumentOutOfRangeException()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var theoryHours = -1;
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act & Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                subject.Update("MAT-001", "Matemáticas", 1, theoryHours, 2, 6));
+                subject.Update("MAT-001", "Matemáticas", 1, -1, 2, 6, FixedUpdatedAtUtc));
         }
 
         [Fact]
         public void Update_WithNegativePracticeHours_ShouldThrowArgumentOutOfRangeException()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var practiceHours = -1;
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act & Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                subject.Update("MAT-001", "Matemáticas", 1, 4, practiceHours, 6));
+                subject.Update("MAT-001", "Matemáticas", 1, 4, -1, 6, FixedUpdatedAtUtc));
         }
 
         [Theory]
@@ -374,77 +319,67 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         [InlineData(-1)]
         public void Update_WithInvalidCredits_ShouldThrowArgumentOutOfRangeException(int credits)
         {
-            //Arrange
-            var tenantId = Guid.NewGuid();
+            // Arrange
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
-
-            //Act & Assert
+            // Act & Assert
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                subject.Update("MAT-001", "Matemáticas", 1, 2, 2, credits));
-
+                subject.Update("MAT-001", "Matemáticas", 1, 2, 2, credits, FixedUpdatedAtUtc));
         }
 
         [Fact]
         public void SoftDelete_ShouldSetStatusToFalse()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act
-            subject.SoftDelete();
+            subject.SoftDelete(FixedUpdatedAtUtc);
 
             // Assert
             Assert.False(subject.Status);
-
         }
 
         [Fact]
         public void SoftDelete_ShouldSetUpdatedAtUtc()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
 
             // Act
-            subject.SoftDelete();
+            subject.SoftDelete(FixedUpdatedAtUtc);
 
             // Assert
-            Assert.NotNull(subject.UpdatedAtUtc);
+            Assert.Equal(FixedUpdatedAtUtc, subject.UpdatedAtUtc);
         }
 
         [Fact]
         public void Restore_ShouldSetStatusToTrue()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
-            subject.SoftDelete();
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
+            subject.SoftDelete(FixedUpdatedAtUtc);
 
             // Act
-            subject.Restore();
+            subject.Restore(FixedUpdatedAtUtc.AddHours(1));
 
             // Assert
             Assert.True(subject.Status);
-
         }
 
         [Fact]
         public void Restore_ShouldSetUpdatedAtUtc()
         {
             // Arrange
-            var tenantId = Guid.NewGuid();
-            var subject = new Subject(tenantId, "MAT-001", "Matemáticas", 1, 4, 2, 6);
-            subject.SoftDelete();
+            var subject = new Subject(Guid.NewGuid(), "MAT-001", "Matemáticas", 1, 4, 2, 6, FixedCreatedAtUtc);
+            subject.SoftDelete(FixedUpdatedAtUtc);
+            var restoredAtUtc = FixedUpdatedAtUtc.AddHours(1);
 
             // Act
-            subject.Restore();
+            subject.Restore(restoredAtUtc);
 
             // Assert
-            Assert.NotNull(subject.UpdatedAtUtc);
+            Assert.Equal(restoredAtUtc, subject.UpdatedAtUtc);
         }
     }
 }

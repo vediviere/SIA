@@ -5,11 +5,14 @@ using SIA.AcademicService.Application.UseCases.StudyPlans;
 using SIA.AcademicService.Contracts.IntegrationEvents.StudyPlans;
 using SIA.AcademicService.Contracts.Requests.StudyPlans;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.StudyPlans;
 
 public class CreateStudyPlanUseCaseTests
 {
+    private static readonly DateTime FixedUtcNow = new(2026, 8, 15, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldCreateStudyPlan()
     {
@@ -39,7 +42,8 @@ public class CreateStudyPlanUseCaseTests
                 It.IsAny<StudyPlanCreatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new CreateStudyPlanUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateStudyPlanUseCase(dataStore.Object, timeProvider);
 
         // Act
         var response = await useCase.ExecuteAsync(tenantId, request, correlationId, CancellationToken.None);
@@ -53,7 +57,7 @@ public class CreateStudyPlanUseCaseTests
         Assert.Equal("1.0", response.Version);
         Assert.Equal(new DateOnly(2026, 8, 1), response.EffectiveFrom);
         Assert.True(response.Status);
-        Assert.NotEqual(default, response.CreatedAtUtc);
+        Assert.Equal(FixedUtcNow, response.CreatedAtUtc);
     }
 
     [Fact]
@@ -87,7 +91,8 @@ public class CreateStudyPlanUseCaseTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var useCase = new CreateStudyPlanUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateStudyPlanUseCase(dataStore.Object, timeProvider);
 
         // Act
         var response = await useCase.ExecuteAsync(tenantId, request, correlationId, CancellationToken.None);
@@ -120,7 +125,8 @@ public class CreateStudyPlanUseCaseTests
                 "PLAN-2026",
                 It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        var useCase = new CreateStudyPlanUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateStudyPlanUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<DuplicateStudyPlanCodeException>(() =>
@@ -169,7 +175,8 @@ public class CreateStudyPlanUseCaseTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var useCase = new CreateStudyPlanUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateStudyPlanUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, request, correlationId, CancellationToken.None);
@@ -184,9 +191,11 @@ public class CreateStudyPlanUseCaseTests
                     studyPlan.Name == "Plan de Estudios 2026" &&
                     studyPlan.Version == "1.0" &&
                     studyPlan.EffectiveFrom == new DateOnly(2026, 8, 1) &&
-                    studyPlan.Status),
+                    studyPlan.Status &&
+                    studyPlan.CreatedAtUtc == FixedUtcNow),
                 It.Is<StudyPlanCreatedIntegrationEvent>(integrationEvent =>
                     integrationEvent.CorrelationId == correlationId &&
+                    integrationEvent.OccurredAtUtc == FixedUtcNow &&
                     integrationEvent.TenantId == tenantId &&
                     integrationEvent.EducationalProgramId == educationalProgramId &&
                     integrationEvent.Code == "PLAN-2026" &&

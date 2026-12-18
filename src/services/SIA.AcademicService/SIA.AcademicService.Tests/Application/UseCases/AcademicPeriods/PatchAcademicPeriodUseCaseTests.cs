@@ -5,18 +5,23 @@ using SIA.AcademicService.Application.UseCases.AcademicPeriods;
 using SIA.AcademicService.Contracts.IntegrationEvents.AcademicPeriods;
 using SIA.AcademicService.Contracts.Requests.AcademicPeriods;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.AcademicPeriods;
 
 public class PatchAcademicPeriodUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedUpdatedAtUtc = new(2026, 8, 2, 12, 0, 0, DateTimeKind.Utc);
+
     private readonly Mock<IAcademicPeriodsDataStore> _dataStoreMock;
     private readonly PatchAcademicPeriodUseCase _useCase;
 
     public PatchAcademicPeriodUseCaseTests()
     {
         _dataStoreMock = new Mock<IAcademicPeriodsDataStore>();
-        _useCase = new PatchAcademicPeriodUseCase(_dataStoreMock.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        _useCase = new PatchAcademicPeriodUseCase(_dataStoreMock.Object, timeProvider);
     }
 
     [Fact]
@@ -69,8 +74,8 @@ public class PatchAcademicPeriodUseCaseTests
         Assert.Equal(academicPeriod.ThirdPartialGradeReportDate, result.ThirdPartialGradeReportDate);
         Assert.Equal(academicPeriod.FinalMinutesSubmissionDate, result.FinalMinutesSubmissionDate);
         Assert.Equal(academicPeriod.Status, result.Status);
-        Assert.Equal(academicPeriod.CreatedAtUtc, result.CreatedAtUtc);
-        Assert.Equal(academicPeriod.UpdatedAtUtc, result.UpdatedAtUtc);
+        Assert.Equal(FixedCreatedAtUtc, result.CreatedAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, result.UpdatedAtUtc);
         Assert.Equal(correlationId, result.CorrelationId);
 
         _dataStoreMock.Verify(
@@ -88,8 +93,8 @@ public class PatchAcademicPeriodUseCaseTests
 
         _dataStoreMock.Verify(
             x => x.UpdateAcademicPeriodWithOutboxAsync(
-                It.IsAny<AcademicPeriod>(),
-                It.IsAny<AcademicPeriodUpdatedIntegrationEvent>(),
+                It.Is<AcademicPeriod>(x => x.UpdatedAtUtc == FixedUpdatedAtUtc),
+                It.Is<AcademicPeriodUpdatedIntegrationEvent>(e => e.OccurredAtUtc == FixedUpdatedAtUtc),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -199,6 +204,7 @@ public class PatchAcademicPeriodUseCaseTests
         Assert.NotNull(result);
         Assert.Equal("2026-1", result.Code);
         Assert.Equal("Periodo 2026-1 actualizado", result.Name);
+        Assert.Equal(FixedUpdatedAtUtc, result.UpdatedAtUtc);
         Assert.Equal(correlationId, result.CorrelationId);
 
         _dataStoreMock.Verify(
@@ -210,8 +216,8 @@ public class PatchAcademicPeriodUseCaseTests
 
         _dataStoreMock.Verify(
             x => x.UpdateAcademicPeriodWithOutboxAsync(
-                It.IsAny<AcademicPeriod>(),
-                It.IsAny<AcademicPeriodUpdatedIntegrationEvent>(),
+                It.Is<AcademicPeriod>(x => x.UpdatedAtUtc == FixedUpdatedAtUtc),
+                It.Is<AcademicPeriodUpdatedIntegrationEvent>(e => e.OccurredAtUtc == FixedUpdatedAtUtc),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -232,7 +238,8 @@ public class PatchAcademicPeriodUseCaseTests
             new DateOnly(2026, 3, 31),
             new DateOnly(2026, 4, 30),
             new DateOnly(2026, 5, 31),
-            new DateOnly(2026, 6, 30));
+            new DateOnly(2026, 6, 30),
+            FixedCreatedAtUtc);
     }
 
     private static PatchAcademicPeriodRequest CreateRequest(string code = "2026-2", string name = "Periodo 2026-2")
@@ -254,5 +261,4 @@ public class PatchAcademicPeriodUseCaseTests
             FinalMinutesSubmissionDate = new DateOnly(2026, 12, 15)
         };
     }
-
 }

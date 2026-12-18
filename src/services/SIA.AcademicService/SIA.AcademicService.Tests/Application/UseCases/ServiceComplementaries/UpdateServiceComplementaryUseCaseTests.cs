@@ -5,11 +5,15 @@ using SIA.AcademicService.Application.UseCases.ServiceComplementaries;
 using SIA.AcademicService.Contracts.IntegrationEvents.ServiceComplementaries;
 using SIA.AcademicService.Contracts.Requests.ServiceComplementaries;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.ServiceComplementaries;
 
 public class UpdateServiceComplementaryUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedUpdatedAtUtc = new(2026, 8, 2, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldUpdateServiceComplementary()
     {
@@ -18,7 +22,7 @@ public class UpdateServiceComplementaryUseCaseTests
         var studyPlanId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var serviceComplementary = new ServiceComplementary(tenantId, studyPlanId, true, 4);
+        var serviceComplementary = new ServiceComplementary(tenantId, studyPlanId, true, 4, FixedCreatedAtUtc);
 
         var serviceComplementaryId = serviceComplementary.Id;
 
@@ -42,7 +46,8 @@ public class UpdateServiceComplementaryUseCaseTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var useCase = new UpdateServiceComplementaryUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateServiceComplementaryUseCase(dataStore.Object, timeProvider);
 
         // Act
         var response = await useCase.ExecuteAsync(tenantId, serviceComplementaryId, request, correlationId, CancellationToken.None);
@@ -50,18 +55,18 @@ public class UpdateServiceComplementaryUseCaseTests
         // Assert
         Assert.False(serviceComplementary.Type);
         Assert.Equal(8, serviceComplementary.Credit);
-        Assert.NotNull(serviceComplementary.UpdatedAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, serviceComplementary.UpdatedAtUtc);
 
         Assert.Equal(serviceComplementaryId, response.Id);
         Assert.False(response.Type);
         Assert.Equal(8, response.Credit);
-        Assert.NotNull(response.UpdatedAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, response.UpdatedAtUtc);
         Assert.Equal(correlationId, response.CorrelationId);
 
         dataStore.Verify(
             x => x.UpdateServiceComplementaryWithOutboxAsync(
                 serviceComplementary,
-                It.IsAny<ServiceComplementaryUpdatedIntegrationEvent>(),
+                It.Is<ServiceComplementaryUpdatedIntegrationEvent>(e => e.OccurredAtUtc == FixedUpdatedAtUtc),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -87,11 +92,12 @@ public class UpdateServiceComplementaryUseCaseTests
                 serviceComplementaryId,
                 It.IsAny<CancellationToken>())).ReturnsAsync((ServiceComplementary?)null);
 
-        var useCase = new UpdateServiceComplementaryUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateServiceComplementaryUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<ServiceComplementaryNotFoundException>(() =>
-            useCase.ExecuteAsync(tenantId,serviceComplementaryId,request,correlationId,CancellationToken.None)
+            useCase.ExecuteAsync(tenantId, serviceComplementaryId, request, correlationId, CancellationToken.None)
         );
 
         dataStore.Verify(
@@ -110,7 +116,7 @@ public class UpdateServiceComplementaryUseCaseTests
         var studyPlanId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var serviceComplementary = new ServiceComplementary(tenantId, studyPlanId, true, 4);
+        var serviceComplementary = new ServiceComplementary(tenantId, studyPlanId, true, 4, FixedCreatedAtUtc);
 
         var serviceComplementaryId = serviceComplementary.Id;
 
@@ -132,7 +138,8 @@ public class UpdateServiceComplementaryUseCaseTests
                 It.IsAny<ServiceComplementaryUpdatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new UpdateServiceComplementaryUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateServiceComplementaryUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, serviceComplementaryId, request, correlationId, CancellationToken.None);
@@ -147,11 +154,11 @@ public class UpdateServiceComplementaryUseCaseTests
                     !entity.Type &&
                     entity.Credit == 8 &&
                     entity.Status &&
-                    entity.UpdatedAtUtc != null),
+                    entity.UpdatedAtUtc == FixedUpdatedAtUtc),
                 It.Is<ServiceComplementaryUpdatedIntegrationEvent>(integrationEvent =>
                     integrationEvent.EventId != Guid.Empty &&
                     integrationEvent.CorrelationId == correlationId &&
-                    integrationEvent.OccurredAtUtc != default &&
+                    integrationEvent.OccurredAtUtc == FixedUpdatedAtUtc &&
                     integrationEvent.TenantId == tenantId &&
                     integrationEvent.ServiceComplementaryId == serviceComplementaryId &&
                     !integrationEvent.Type &&

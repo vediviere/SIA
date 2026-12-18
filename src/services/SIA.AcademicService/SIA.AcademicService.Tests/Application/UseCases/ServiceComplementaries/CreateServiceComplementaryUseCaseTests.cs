@@ -4,11 +4,14 @@ using SIA.AcademicService.Application.UseCases.ServiceComplementaries;
 using SIA.AcademicService.Contracts.IntegrationEvents.ServiceComplementaries;
 using SIA.AcademicService.Contracts.Requests.ServiceComplementaries;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.ServiceComplementaries;
 
 public class CreateServiceComplementaryUseCaseTests
 {
+    private static readonly DateTime FixedUtcNow = new(2026, 8, 15, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldCreateServiceComplementary()
     {
@@ -31,7 +34,8 @@ public class CreateServiceComplementaryUseCaseTests
                 It.IsAny<ServiceComplementaryCreatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new CreateServiceComplementaryUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateServiceComplementaryUseCase(dataStore.Object, timeProvider);
 
         // Act
         var response = await useCase.ExecuteAsync(tenantId, request, correlationId, CancellationToken.None);
@@ -43,13 +47,13 @@ public class CreateServiceComplementaryUseCaseTests
         Assert.True(response.Type);
         Assert.Equal(4, response.Credit);
         Assert.True(response.Status);
-        Assert.NotEqual(default, response.CreatedAtUtc);
+        Assert.Equal(FixedUtcNow, response.CreatedAtUtc);
         Assert.Equal(correlationId, response.CorrelationId);
 
         dataStore.Verify(
             x => x.AddServiceComplementaryWithOutboxAsync(
-                It.IsAny<ServiceComplementary>(),
-                It.IsAny<ServiceComplementaryCreatedIntegrationEvent>(),
+                It.Is<ServiceComplementary>(e => e.CreatedAtUtc == FixedUtcNow),
+                It.Is<ServiceComplementaryCreatedIntegrationEvent>(e => e.OccurredAtUtc == FixedUtcNow),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -76,7 +80,8 @@ public class CreateServiceComplementaryUseCaseTests
                 It.IsAny<ServiceComplementaryCreatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new CreateServiceComplementaryUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateServiceComplementaryUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, request, correlationId, CancellationToken.None);
@@ -91,11 +96,11 @@ public class CreateServiceComplementaryUseCaseTests
                     entity.Type &&
                     entity.Credit == 4 &&
                     entity.Status &&
-                    entity.CreatedAtUtc != default),
+                    entity.CreatedAtUtc == FixedUtcNow),
                 It.Is<ServiceComplementaryCreatedIntegrationEvent>(integrationEvent =>
                     integrationEvent.EventId != Guid.Empty &&
                     integrationEvent.CorrelationId == correlationId &&
-                    integrationEvent.OccurredAtUtc != default &&
+                    integrationEvent.OccurredAtUtc == FixedUtcNow &&
                     integrationEvent.TenantId == tenantId &&
                     integrationEvent.ServiceComplementaryId != Guid.Empty &&
                     integrationEvent.StudyPlanId == studyPlanId &&

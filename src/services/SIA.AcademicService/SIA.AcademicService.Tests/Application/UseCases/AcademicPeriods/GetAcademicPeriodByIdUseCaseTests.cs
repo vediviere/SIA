@@ -9,6 +9,7 @@ namespace SIA.AcademicService.Tests.Application.UseCases.AcademicPeriods;
 
 public class GetAcademicPeriodByIdUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
     private readonly Mock<IAcademicPeriodQueries> _queriesMock;
     private readonly GetAcademicPeriodByIdUseCase _useCase;
 
@@ -39,7 +40,8 @@ public class GetAcademicPeriodByIdUseCaseTests
             new DateOnly(2026, 3, 31),
             new DateOnly(2026, 4, 30),
             new DateOnly(2026, 5, 31),
-            new DateOnly(2026, 6, 30)
+            new DateOnly(2026, 6, 30),
+            FixedCreatedAtUtc
         );
 
         // Necesitamos que la entidad tenga el Id que vamos a consultar.
@@ -52,7 +54,7 @@ public class GetAcademicPeriodByIdUseCaseTests
                 It.IsAny<CancellationToken>())).ReturnsAsync(academicPeriod);
 
         // Act
-        var result = await _useCase.ExecuteAsync(tenantId,academicPeriodId,CancellationToken.None);
+        var result = await _useCase.ExecuteAsync(tenantId, academicPeriodId, CancellationToken.None);
 
         // Assert
         Assert.NotNull(result);
@@ -62,15 +64,15 @@ public class GetAcademicPeriodByIdUseCaseTests
         Assert.Equal(academicPeriod.Name, result.Name);
         Assert.Equal(academicPeriod.StartDate, result.StartDate);
         Assert.Equal(academicPeriod.EndDate, result.EndDate);
-        Assert.Equal(academicPeriod.AcademicLoadProcessStartDate,result.AcademicLoadProcessStartDate);
-        Assert.Equal(academicPeriod.AcademicLoadProcessEndDate,result.AcademicLoadProcessEndDate);
-        Assert.Equal(academicPeriod.EnrollmentProcessStartDate,result.EnrollmentProcessStartDate);
-        Assert.Equal(academicPeriod.EnrollmentProcessEndDate,result.EnrollmentProcessEndDate);
-        Assert.Equal(academicPeriod.PlanningSubmissionDate,result.PlanningSubmissionDate);
-        Assert.Equal(academicPeriod.FirstPartialGradeReportDate,result.FirstPartialGradeReportDate);
-        Assert.Equal(academicPeriod.SecondPartialGradeReportDate,result.SecondPartialGradeReportDate);
-        Assert.Equal(academicPeriod.ThirdPartialGradeReportDate,result.ThirdPartialGradeReportDate);
-        Assert.Equal(academicPeriod.FinalMinutesSubmissionDate,result.FinalMinutesSubmissionDate);
+        Assert.Equal(academicPeriod.AcademicLoadProcessStartDate, result.AcademicLoadProcessStartDate);
+        Assert.Equal(academicPeriod.AcademicLoadProcessEndDate, result.AcademicLoadProcessEndDate);
+        Assert.Equal(academicPeriod.EnrollmentProcessStartDate, result.EnrollmentProcessStartDate);
+        Assert.Equal(academicPeriod.EnrollmentProcessEndDate, result.EnrollmentProcessEndDate);
+        Assert.Equal(academicPeriod.PlanningSubmissionDate, result.PlanningSubmissionDate);
+        Assert.Equal(academicPeriod.FirstPartialGradeReportDate, result.FirstPartialGradeReportDate);
+        Assert.Equal(academicPeriod.SecondPartialGradeReportDate, result.SecondPartialGradeReportDate);
+        Assert.Equal(academicPeriod.ThirdPartialGradeReportDate, result.ThirdPartialGradeReportDate);
+        Assert.Equal(academicPeriod.FinalMinutesSubmissionDate, result.FinalMinutesSubmissionDate);
         Assert.Equal(academicPeriod.Status, result.Status);
         Assert.Equal(academicPeriod.CreatedAtUtc, result.CreatedAtUtc);
         Assert.Equal(academicPeriod.UpdatedAtUtc, result.UpdatedAtUtc);

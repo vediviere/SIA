@@ -1,12 +1,12 @@
 ﻿using SIA.AcademicService.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SIA.AcademicService.Tests.Domain.Entities
 {
     public class EducationalProgramTests
     {
+        private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+        private static readonly DateTime FixedUpdatedAtUtc = new(2026, 8, 2, 12, 30, 0, DateTimeKind.Utc);
+
         [Fact]
         public void Constructor_WithValidData_ShouldCreateEducationalProgram()
         {
@@ -18,17 +18,17 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                 tenantId,
                 "ISC",
                 "Ingeniería en Sistemas Computacionales",
-                "Licenciatura"
-            );
+                "Licenciatura",
+                FixedCreatedAtUtc);
 
             // Assert
             Assert.NotEqual(Guid.Empty, program.Id);
             Assert.Equal(tenantId, program.TenantId);
             Assert.Equal("ISC", program.Code);
-            Assert.Equal("Ingeniería en Sistemas Computacionales",program.Name);
+            Assert.Equal("Ingeniería en Sistemas Computacionales", program.Name);
             Assert.Equal("Licenciatura", program.Level);
             Assert.True(program.Status);
-            Assert.NotEqual(default, program.CreatedAtUtc);
+            Assert.Equal(FixedCreatedAtUtc, program.CreatedAtUtc);
             Assert.Null(program.UpdatedAtUtc);
         }
 
@@ -44,9 +44,8 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                     tenantId,
                     "ISC",
                     "Ingeniería en Sistemas Computacionales",
-                    "Licenciatura"
-                )
-            );
+                    "Licenciatura",
+                    FixedCreatedAtUtc));
         }
 
         [Theory]
@@ -63,9 +62,8 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                     tenantId,
                     code,
                     "Ingeniería en Sistemas Computacionales",
-                    "Licenciatura"
-                )
-            );
+                    "Licenciatura",
+                    FixedCreatedAtUtc));
         }
 
         [Theory]
@@ -82,9 +80,8 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                     tenantId,
                     "ISC",
                     name,
-                    "Licenciatura"
-                )
-            );
+                    "Licenciatura",
+                    FixedCreatedAtUtc));
         }
 
         [Theory]
@@ -101,9 +98,8 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                     tenantId,
                     "ISC",
                     "Ingeniería en Sistemas Computacionales",
-                    level
-                )
-            );
+                    level,
+                    FixedCreatedAtUtc));
         }
 
         [Fact]
@@ -118,8 +114,8 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                 tenantId,
                 code,
                 "Ingeniería en Sistemas Computacionales",
-                "Licenciatura"
-            );
+                "Licenciatura",
+                FixedCreatedAtUtc);
 
             // Assert
             Assert.Equal("ISC", program.Code);
@@ -137,8 +133,8 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                 tenantId,
                 "ISC",
                 name,
-                "Licenciatura"
-            );
+                "Licenciatura",
+                FixedCreatedAtUtc);
 
             // Assert
             Assert.Equal("Ingeniería en Sistemas Computacionales", program.Name);
@@ -156,8 +152,8 @@ namespace SIA.AcademicService.Tests.Domain.Entities
                 tenantId,
                 "ISC",
                 "Ingeniería en Sistemas Computacionales",
-                level
-            );
+                level,
+                FixedCreatedAtUtc);
 
             // Assert
             Assert.Equal("Licenciatura", program.Level);
@@ -167,15 +163,10 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void Desactivate_ShouldSetStatusToFalse()
         {
             // Arrange
-            var program = new EducationalProgram(
-                Guid.NewGuid(),
-                "ISC",
-                "Ingeniería en Sistemas Computacionales",
-                "Licenciatura"
-            );
+            var program = CreateValidProgram();
 
             // Act
-            program.Desactivate();
+            program.Desactivate(FixedUpdatedAtUtc);
 
             // Assert
             Assert.False(program.Status);
@@ -185,35 +176,24 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void Desactivate_ShouldSetUpdatedAtUtc()
         {
             // Arrange
-            var program = new EducationalProgram(
-                Guid.NewGuid(),
-                "ISC",
-                "Ingeniería en Sistemas Computacionales",
-                "Licenciatura"
-            );
+            var program = CreateValidProgram();
 
             // Act
-            program.Desactivate();
+            program.Desactivate(FixedUpdatedAtUtc);
 
             // Assert
-            Assert.NotNull(program.UpdatedAtUtc);
+            Assert.Equal(FixedUpdatedAtUtc, program.UpdatedAtUtc);
         }
 
         [Fact]
         public void Activate_ShouldSetStatusToTrue()
         {
             // Arrange
-            var program = new EducationalProgram(
-                Guid.NewGuid(),
-                "ISC",
-                "Ingeniería en Sistemas Computacionales",
-                "Licenciatura"
-            );
-
-            program.Desactivate();
+            var program = CreateValidProgram();
+            program.Desactivate(FixedUpdatedAtUtc);
 
             // Act
-            program.Activate();
+            program.Activate(FixedUpdatedAtUtc.AddHours(1));
 
             // Assert
             Assert.True(program.Status);
@@ -223,45 +203,35 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void Activate_ShouldSetUpdatedAtUtc()
         {
             // Arrange
-            var program = new EducationalProgram(
-                Guid.NewGuid(),
-                "ISC",
-                "Ingeniería en Sistemas Computacionales",
-                "Licenciatura"
-            );
-
-            program.Desactivate();
+            var program = CreateValidProgram();
+            program.Desactivate(FixedUpdatedAtUtc);
+            var activatedAtUtc = FixedUpdatedAtUtc.AddHours(1);
 
             // Act
-            program.Activate();
+            program.Activate(activatedAtUtc);
 
             // Assert
-            Assert.NotNull(program.UpdatedAtUtc);
+            Assert.Equal(activatedAtUtc, program.UpdatedAtUtc);
         }
 
         [Fact]
         public void UpdateDetails_WithValidData_ShouldUpdateEducationalProgram()
         {
             // Arrange
-            var program = new EducationalProgram(
-                Guid.NewGuid(),
-                "ISC",
-                "Ingeniería en Sistemas Computacionales",
-                "Licenciatura"
-            );
+            var program = CreateValidProgram();
 
             // Act
             program.UpdateDetails(
                 "  ISE  ",
                 "  Ingeniería en Software  ",
-                "  Ingeniería  "
-            );
+                "  Ingeniería  ",
+                FixedUpdatedAtUtc);
 
             // Assert
             Assert.Equal("ISE", program.Code);
             Assert.Equal("Ingeniería en Software", program.Name);
             Assert.Equal("Ingeniería", program.Level);
-            Assert.NotNull(program.UpdatedAtUtc);
+            Assert.Equal(FixedUpdatedAtUtc, program.UpdatedAtUtc);
         }
 
         [Theory]
@@ -270,21 +240,15 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void UpdateDetails_WithInvalidCode_ShouldThrowArgumentException(string code)
         {
             // Arrange
-            var program = new EducationalProgram(
-                Guid.NewGuid(),
-                "ISC",
-                "Ingeniería en Sistemas Computacionales",
-                "Licenciatura"
-            );
+            var program = CreateValidProgram();
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
                 program.UpdateDetails(
                     code,
                     "Ingeniería en Software",
-                    "Licenciatura"
-                )
-            );
+                    "Licenciatura",
+                    FixedUpdatedAtUtc));
         }
 
         [Theory]
@@ -293,21 +257,15 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void UpdateDetails_WithInvalidName_ShouldThrowArgumentException(string name)
         {
             // Arrange
-            var program = new EducationalProgram(
-                Guid.NewGuid(),
-                "ISC",
-                "Ingeniería en Sistemas Computacionales",
-                "Licenciatura"
-            );
+            var program = CreateValidProgram();
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
                 program.UpdateDetails(
                     "ISE",
                     name,
-                    "Licenciatura"
-                )
-            );
+                    "Licenciatura",
+                    FixedUpdatedAtUtc));
         }
 
         [Theory]
@@ -316,21 +274,25 @@ namespace SIA.AcademicService.Tests.Domain.Entities
         public void UpdateDetails_WithInvalidLevel_ShouldThrowArgumentException(string level)
         {
             // Arrange
-            var program = new EducationalProgram(
-                Guid.NewGuid(),
-                "ISC",
-                "Ingeniería en Sistemas Computacionales",
-                "Licenciatura"
-            );
+            var program = CreateValidProgram();
 
             // Act & Assert
             Assert.Throws<ArgumentException>(() =>
                 program.UpdateDetails(
                     "ISE",
                     "Ingeniería en Software",
-                    level
-                )
-            );
+                    level,
+                    FixedUpdatedAtUtc));
+        }
+
+        private static EducationalProgram CreateValidProgram()
+        {
+            return new EducationalProgram(
+                Guid.NewGuid(),
+                "ISC",
+                "Ingeniería en Sistemas Computacionales",
+                "Licenciatura",
+                FixedCreatedAtUtc);
         }
     }
 }

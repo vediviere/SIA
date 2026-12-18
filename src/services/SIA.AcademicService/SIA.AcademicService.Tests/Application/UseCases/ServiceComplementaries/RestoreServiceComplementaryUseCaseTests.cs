@@ -4,11 +4,16 @@ using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Application.UseCases.ServiceComplementaries;
 using SIA.AcademicService.Contracts.IntegrationEvents.ServiceComplementaries;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.ServiceComplementaries;
 
 public class RestoreServiceComplementaryUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedDeletedAtUtc = new(2026, 8, 2, 11, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedRestoredAtUtc = new(2026, 8, 3, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldRestoreServiceComplementary()
     {
@@ -17,11 +22,11 @@ public class RestoreServiceComplementaryUseCaseTests
         var studyPlanId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var serviceComplementary = new ServiceComplementary(tenantId, studyPlanId, true, 4);
+        var serviceComplementary = new ServiceComplementary(tenantId, studyPlanId, true, 4, FixedCreatedAtUtc);
 
         // Dejamos la entidad desactivada para representar
         // el estado previo a la restauración.
-        serviceComplementary.SoftDelete();
+        serviceComplementary.SoftDelete(FixedDeletedAtUtc);
 
         var serviceComplementaryId = serviceComplementary.Id;
 
@@ -37,19 +42,20 @@ public class RestoreServiceComplementaryUseCaseTests
                 It.IsAny<ServiceComplementaryRestoredIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new RestoreServiceComplementaryUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreServiceComplementaryUseCase(dataStore.Object, timeProvider);
 
         // Act
-        await useCase.ExecuteAsync(tenantId,serviceComplementaryId,correlationId,CancellationToken.None);
+        await useCase.ExecuteAsync(tenantId, serviceComplementaryId, correlationId, CancellationToken.None);
 
         // Assert
         Assert.True(serviceComplementary.Status);
-        Assert.NotNull(serviceComplementary.UpdatedAtUtc);
+        Assert.Equal(FixedRestoredAtUtc, serviceComplementary.UpdatedAtUtc);
 
         dataStore.Verify(
             x => x.RestoreServiceComplementaryWithOutboxAsync(
                 serviceComplementary,
-                It.IsAny<ServiceComplementaryRestoredIntegrationEvent>(),
+                It.Is<ServiceComplementaryRestoredIntegrationEvent>(e => e.OccurredAtUtc == FixedRestoredAtUtc),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -69,11 +75,12 @@ public class RestoreServiceComplementaryUseCaseTests
                 serviceComplementaryId,
                 It.IsAny<CancellationToken>())).ReturnsAsync((ServiceComplementary?)null);
 
-        var useCase = new RestoreServiceComplementaryUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreServiceComplementaryUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<ServiceComplementaryNotFoundException>(() =>
-            useCase.ExecuteAsync(tenantId,serviceComplementaryId,correlationId,CancellationToken.None)
+            useCase.ExecuteAsync(tenantId, serviceComplementaryId, correlationId, CancellationToken.None)
         );
 
         dataStore.Verify(
@@ -92,9 +99,9 @@ public class RestoreServiceComplementaryUseCaseTests
         var studyPlanId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var serviceComplementary = new ServiceComplementary(tenantId, studyPlanId, true, 4);
+        var serviceComplementary = new ServiceComplementary(tenantId, studyPlanId, true, 4, FixedCreatedAtUtc);
 
-        serviceComplementary.SoftDelete();
+        serviceComplementary.SoftDelete(FixedDeletedAtUtc);
 
         var serviceComplementaryId = serviceComplementary.Id;
 
@@ -110,10 +117,11 @@ public class RestoreServiceComplementaryUseCaseTests
                 It.IsAny<ServiceComplementaryRestoredIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new RestoreServiceComplementaryUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreServiceComplementaryUseCase(dataStore.Object, timeProvider);
 
         // Act
-        await useCase.ExecuteAsync(tenantId,serviceComplementaryId,correlationId,CancellationToken.None);
+        await useCase.ExecuteAsync(tenantId, serviceComplementaryId, correlationId, CancellationToken.None);
 
         // Assert
         dataStore.Verify(
@@ -122,7 +130,7 @@ public class RestoreServiceComplementaryUseCaseTests
                 It.Is<ServiceComplementaryRestoredIntegrationEvent>(integrationEvent =>
                     integrationEvent.EventId != Guid.Empty &&
                     integrationEvent.CorrelationId == correlationId &&
-                    integrationEvent.OccurredAtUtc != default &&
+                    integrationEvent.OccurredAtUtc == FixedRestoredAtUtc &&
                     integrationEvent.TenantId == tenantId &&
                     integrationEvent.ServiceComplementaryId == serviceComplementaryId &&
                     integrationEvent.Version == 1),

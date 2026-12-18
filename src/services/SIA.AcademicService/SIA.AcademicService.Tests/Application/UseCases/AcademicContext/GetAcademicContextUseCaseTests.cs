@@ -6,11 +6,14 @@ using SIA.AcademicService.Application.Interfaces.Queries;
 using SIA.AcademicService.Application.UseCases.AcademicContext;
 using SIA.AcademicService.Contracts.Requests.AcademicContext;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.AcademicContext
 {
     public sealed class GetAcademicContextUseCaseTests
     {
+        private static readonly DateTime FixedUtcNow = new(2026, 8, 15, 12, 0, 0, DateTimeKind.Utc);
+
         [Fact]
         public async Task ExecuteAsync_WhenWithinPlanningWindow_ShouldReturnTrue()
         {
@@ -22,7 +25,7 @@ namespace SIA.AcademicService.Tests.Application.UseCases.AcademicContext
             var fakeProgramQueries = new FakeEducationalProgramQueries(tenantId, programId);
             var fakePlanQueries = new FakeStudyPlanQueries(tenantId, programId);
 
-            var fakeTimeProvider = new FakeTimeProvider(new DateTime(2026, 8, 15, 12, 0, 0, DateTimeKind.Utc));
+            var fakeTimeProvider = new FakeTimeProvider(FixedUtcNow);
 
             var useCase = new GetAcademicContextUseCase(
                 fakePeriodQueries,
@@ -73,7 +76,7 @@ namespace SIA.AcademicService.Tests.Application.UseCases.AcademicContext
                 fakePeriodQueries,
                 new FakeEducationalProgramQueries(Guid.NewGuid(), Guid.NewGuid()),
                 new FakeStudyPlanQueries(Guid.NewGuid(), Guid.NewGuid()),
-                new FakeTimeProvider(DateTime.UtcNow));
+                new FakeTimeProvider(FixedUtcNow));
 
             await Assert.ThrowsAsync<AcademicPeriodNotFoundException>(() => useCase.ExecuteAsync(tenantId, request, CancellationToken.None));
         }
@@ -91,7 +94,7 @@ namespace SIA.AcademicService.Tests.Application.UseCases.AcademicContext
                 fakePeriodQueries,
                 new FakeEducationalProgramQueries(Guid.NewGuid(), Guid.NewGuid()),
                 new FakeStudyPlanQueries(Guid.NewGuid(), Guid.NewGuid()),
-                new FakeTimeProvider(DateTime.UtcNow));
+                new FakeTimeProvider(FixedUtcNow));
 
             await Assert.ThrowsAsync<AcademicPeriodNotFoundException>(() => useCase.ExecuteAsync(wrongTenantId, request, CancellationToken.None));
         }
@@ -108,7 +111,7 @@ namespace SIA.AcademicService.Tests.Application.UseCases.AcademicContext
                 fakePeriodQueries,
                 fakeProgramQueries,
                 new FakeStudyPlanQueries(tenantId, Guid.NewGuid()),
-                new FakeTimeProvider(DateTime.UtcNow));
+                new FakeTimeProvider(FixedUtcNow));
 
             await Assert.ThrowsAsync<EducationalProgramNotFoundException>(() => useCase.ExecuteAsync(tenantId, request, CancellationToken.None));
         }
@@ -127,7 +130,7 @@ namespace SIA.AcademicService.Tests.Application.UseCases.AcademicContext
                 fakePeriodQueries,
                 fakeProgramQueries,
                 fakePlanQueries,
-                new FakeTimeProvider(DateTime.UtcNow));
+                new FakeTimeProvider(FixedUtcNow));
 
             await Assert.ThrowsAsync<StudyPlanNotFoundException>(() => useCase.ExecuteAsync(tenantId, request, CancellationToken.None));
         }
@@ -153,7 +156,22 @@ namespace SIA.AcademicService.Tests.Application.UseCases.AcademicContext
                 if (tenantId != _validTenantId) return Task.FromResult<AcademicPeriod?>(null);
 
                 var dummyDate = new DateOnly(2026, 1, 1);
-                var period = new AcademicPeriod(tenantId, "CODE", "Name", dummyDate, dummyDate, _startDate, _endDate, dummyDate, dummyDate, dummyDate, dummyDate, dummyDate, dummyDate, dummyDate);
+                var period = new AcademicPeriod(
+                    tenantId,
+                    "CODE",
+                    "Name",
+                    dummyDate,
+                    dummyDate,
+                    _startDate,
+                    _endDate,
+                    dummyDate,
+                    dummyDate,
+                    dummyDate,
+                    dummyDate,
+                    dummyDate,
+                    dummyDate,
+                    dummyDate,
+                    FixedUtcNow);
                 return Task.FromResult<AcademicPeriod?>(period);
             }
 
@@ -177,7 +195,7 @@ namespace SIA.AcademicService.Tests.Application.UseCases.AcademicContext
                 if (tenantId != _validTenantId || educationalProgramId != _validProgramId)
                     return Task.FromResult<EducationalProgram?>(null);
 
-                return Task.FromResult<EducationalProgram?>(new EducationalProgram(tenantId, "CODE", "Name", "Level"));
+                return Task.FromResult<EducationalProgram?>(new EducationalProgram(tenantId, "CODE", "Name", "Level", FixedUtcNow));
             }
             public Task<IReadOnlyCollection<EducationalProgram>> SearchAsync(Guid tenantId, EducationalProgramFilter filter, CancellationToken cancellationToken) => throw new NotImplementedException();
         }
@@ -197,7 +215,7 @@ namespace SIA.AcademicService.Tests.Application.UseCases.AcademicContext
             {
                 if (tenantId != _validTenantId || educationalProgramId != _validProgramId)
                     return Task.FromResult<StudyPlan?>(null);
-                return Task.FromResult<StudyPlan?>(new StudyPlan(tenantId, educationalProgramId, "CODE", "Name", "V1", new DateOnly(2026, 1, 1)));
+                return Task.FromResult<StudyPlan?>(new StudyPlan(tenantId, educationalProgramId, "CODE", "Name", "V1", new DateOnly(2026, 1, 1), FixedUtcNow));
             }
 
             public Task<IReadOnlyCollection<StudyPlanSubjectDto>> GetSubjectsByStudyPlanAsync(Guid tenantId, Guid studyPlanId, CancellationToken cancellationToken)
@@ -207,21 +225,6 @@ namespace SIA.AcademicService.Tests.Application.UseCases.AcademicContext
 
             public Task<StudyPlan?> GetByIdAsync(Guid tenantId, Guid studyPlanId, CancellationToken cancellationToken) => throw new NotImplementedException();
             public Task<IReadOnlyCollection<StudyPlan>> SearchAsync(Guid tenantId, StudyPlanFilter filter, CancellationToken cancellationToken) => throw new NotImplementedException();
-        }
-
-        private sealed class FakeTimeProvider : TimeProvider
-        {
-            private readonly DateTime _utcNow;
-
-            public FakeTimeProvider(DateTime utcNow)
-            {
-                _utcNow = utcNow;
-            }
-
-            public override DateTimeOffset GetUtcNow()
-            {
-                return new DateTimeOffset(_utcNow);
-            }
         }
     }
 }

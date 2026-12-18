@@ -5,11 +5,14 @@ using SIA.AcademicService.Application.UseCases.StudyPlanSubjects;
 using SIA.AcademicService.Contracts.IntegrationEvents.StudyPlanSubjects;
 using SIA.AcademicService.Contracts.Requests.StudyPlanSubjects;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.StudyPlanSubjects;
 
 public class CreateStudyPlanSubjectUseCaseTests
 {
+    private static readonly DateTime FixedUtcNow = new(2026, 8, 15, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldCreate()
     {
@@ -34,7 +37,7 @@ public class CreateStudyPlanSubjectUseCaseTests
 
         dataStore.Setup(x => x.StudyPlanSubjectExistsAsync(
                 tenantId, studyPlanId, subjectId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false); 
+            .ReturnsAsync(false);
 
         dataStore.Setup(x => x.StudyPlanSubjectExistsAsync(
                 tenantId, studyPlanId, prerequisiteId, It.IsAny<CancellationToken>()))
@@ -46,7 +49,8 @@ public class CreateStudyPlanSubjectUseCaseTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var useCase = new CreateStudyPlanSubjectUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateStudyPlanSubjectUseCase(dataStore.Object, timeProvider);
 
         // Act
         var response = await useCase.ExecuteAsync(tenantId, request, correlationId, CancellationToken.None);
@@ -61,13 +65,13 @@ public class CreateStudyPlanSubjectUseCaseTests
         Assert.Equal(6, response.Credits);
         Assert.True(response.IsRequired);
         Assert.True(response.Status);
-        Assert.NotEqual(default, response.CreatedAtUtc);
+        Assert.Equal(FixedUtcNow, response.CreatedAtUtc);
         Assert.Equal(correlationId, response.CorrelationId);
 
         dataStore.Verify(
             x => x.AddStudyPlanSubjectWithOutboxAsync(
-                It.IsAny<StudyPlanSubject>(),
-                It.IsAny<StudyPlanSubjectCreatedIntegrationEvent>(),
+                It.Is<StudyPlanSubject>(e => e.CreatedAtUtc == FixedUtcNow),
+                It.Is<StudyPlanSubjectCreatedIntegrationEvent>(e => e.OccurredAtUtc == FixedUtcNow),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -94,9 +98,10 @@ public class CreateStudyPlanSubjectUseCaseTests
 
         dataStore.Setup(x => x.StudyPlanSubjectExistsAsync(
                 tenantId, studyPlanId, subjectId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true); 
+            .ReturnsAsync(true);
 
-        var useCase = new CreateStudyPlanSubjectUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateStudyPlanSubjectUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<DuplicateStudyPlanSubjectException>(() =>
@@ -108,7 +113,7 @@ public class CreateStudyPlanSubjectUseCaseTests
                 It.IsAny<StudyPlanSubject>(),
                 It.IsAny<StudyPlanSubjectCreatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>()),
-            Times.Never); 
+            Times.Never);
     }
 
     [Fact]
@@ -135,13 +140,14 @@ public class CreateStudyPlanSubjectUseCaseTests
 
         dataStore.Setup(x => x.StudyPlanSubjectExistsAsync(
                 tenantId, studyPlanId, subjectId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false); 
+            .ReturnsAsync(false);
 
         dataStore.Setup(x => x.StudyPlanSubjectExistsAsync(
                 tenantId, studyPlanId, prerequisiteId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        var useCase = new CreateStudyPlanSubjectUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateStudyPlanSubjectUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -173,7 +179,7 @@ public class CreateStudyPlanSubjectUseCaseTests
 
         dataStore.Setup(x => x.StudyPlanSubjectExistsAsync(
                 tenantId, studyPlanId, subjectId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false); 
+            .ReturnsAsync(false);
 
         dataStore.Setup(x => x.StudyPlanSubjectExistsAsync(
                 tenantId, studyPlanId, prerequisiteId, It.IsAny<CancellationToken>()))
@@ -183,9 +189,10 @@ public class CreateStudyPlanSubjectUseCaseTests
                 It.IsAny<StudyPlanSubject>(),
                 It.IsAny<StudyPlanSubjectCreatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>()))
-            .Returns(Task.CompletedTask); 
+            .Returns(Task.CompletedTask);
 
-        var useCase = new CreateStudyPlanSubjectUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUtcNow);
+        var useCase = new CreateStudyPlanSubjectUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, request, correlationId, CancellationToken.None);
@@ -203,11 +210,11 @@ public class CreateStudyPlanSubjectUseCaseTests
                     entity.IsRequired &&
                     entity.Status &&
                     entity.Id != Guid.Empty &&
-                    entity.CreatedAtUtc != default),
+                    entity.CreatedAtUtc == FixedUtcNow),
                 It.Is<StudyPlanSubjectCreatedIntegrationEvent>(integrationEvent =>
                     integrationEvent.EventId != Guid.Empty &&
                     integrationEvent.CorrelationId == correlationId &&
-                    integrationEvent.OccurredAtUtc != default &&
+                    integrationEvent.OccurredAtUtc == FixedUtcNow &&
                     integrationEvent.TenantId == tenantId &&
                     integrationEvent.StudyPlanSubjectId != Guid.Empty &&
                     integrationEvent.StudyPlanId == studyPlanId &&

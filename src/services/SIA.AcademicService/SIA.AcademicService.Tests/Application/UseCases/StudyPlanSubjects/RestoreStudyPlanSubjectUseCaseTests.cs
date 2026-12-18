@@ -4,11 +4,16 @@ using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Application.UseCases.StudyPlanSubjects;
 using SIA.AcademicService.Contracts.IntegrationEvents.StudyPlanSubjects;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.StudyPlanSubjects;
 
 public class RestoreStudyPlanSubjectUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedDeletedAtUtc = new(2026, 8, 2, 11, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedRestoredAtUtc = new(2026, 8, 3, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldRestore()
     {
@@ -18,11 +23,11 @@ public class RestoreStudyPlanSubjectUseCaseTests
         var subjectId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var studyPlanSubject = new StudyPlanSubject(tenantId, studyPlanId, subjectId, 3, 6, false, null);
+        var studyPlanSubject = new StudyPlanSubject(tenantId, studyPlanId, subjectId, 3, 6, false, FixedCreatedAtUtc, null);
 
         // Dejamos la relación desactivada para representar
         // el estado previo a la restauración.
-        studyPlanSubject.SoftDelete();
+        studyPlanSubject.SoftDelete(FixedDeletedAtUtc);
 
         var studyPlanSubjectId = studyPlanSubject.Id;
 
@@ -32,7 +37,7 @@ public class RestoreStudyPlanSubjectUseCaseTests
                 tenantId,
                 studyPlanSubjectId,
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(studyPlanSubject); 
+            .ReturnsAsync(studyPlanSubject);
 
         dataStore.Setup(x => x.RestoreStudyPlanSubjectWithOutboxAsync(
                 It.IsAny<StudyPlanSubject>(),
@@ -40,21 +45,22 @@ public class RestoreStudyPlanSubjectUseCaseTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var useCase = new RestoreStudyPlanSubjectUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreStudyPlanSubjectUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, studyPlanSubjectId, correlationId, CancellationToken.None);
 
         // Assert
         Assert.True(studyPlanSubject.Status);
-        Assert.NotNull(studyPlanSubject.UpdatedAtUtc);
+        Assert.Equal(FixedRestoredAtUtc, studyPlanSubject.UpdatedAtUtc);
 
         dataStore.Verify(
             x => x.RestoreStudyPlanSubjectWithOutboxAsync(
                 studyPlanSubject,
-                It.IsAny<StudyPlanSubjectRestoredIntegrationEvent>(),
+                It.Is<StudyPlanSubjectRestoredIntegrationEvent>(e => e.OccurredAtUtc == FixedRestoredAtUtc),
                 It.IsAny<CancellationToken>()),
-            Times.Once); 
+            Times.Once);
     }
 
     [Fact]
@@ -70,9 +76,10 @@ public class RestoreStudyPlanSubjectUseCaseTests
         dataStore.Setup(x => x.GetStudyPlanSubjectByIdAsync(
                 tenantId,
                 studyPlanSubjectId,
-                It.IsAny<CancellationToken>())).ReturnsAsync((StudyPlanSubject?)null); 
+                It.IsAny<CancellationToken>())).ReturnsAsync((StudyPlanSubject?)null);
 
-        var useCase = new RestoreStudyPlanSubjectUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreStudyPlanSubjectUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<StudyPlanSubjectNotFoundException>(() =>
@@ -84,7 +91,7 @@ public class RestoreStudyPlanSubjectUseCaseTests
                 It.IsAny<StudyPlanSubject>(),
                 It.IsAny<StudyPlanSubjectRestoredIntegrationEvent>(),
                 It.IsAny<CancellationToken>()),
-            Times.Never); 
+            Times.Never);
     }
 
     [Fact]
@@ -96,9 +103,9 @@ public class RestoreStudyPlanSubjectUseCaseTests
         var subjectId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var studyPlanSubject = new StudyPlanSubject(tenantId, studyPlanId, subjectId, 3, 6, false, null);
+        var studyPlanSubject = new StudyPlanSubject(tenantId, studyPlanId, subjectId, 3, 6, false, FixedCreatedAtUtc, null);
 
-        studyPlanSubject.SoftDelete();
+        studyPlanSubject.SoftDelete(FixedDeletedAtUtc);
 
         var studyPlanSubjectId = studyPlanSubject.Id;
 
@@ -107,7 +114,7 @@ public class RestoreStudyPlanSubjectUseCaseTests
         dataStore.Setup(x => x.GetStudyPlanSubjectByIdAsync(
                 tenantId,
                 studyPlanSubjectId,
-                It.IsAny<CancellationToken>())).ReturnsAsync(studyPlanSubject); 
+                It.IsAny<CancellationToken>())).ReturnsAsync(studyPlanSubject);
 
         dataStore.Setup(x => x.RestoreStudyPlanSubjectWithOutboxAsync(
                 It.IsAny<StudyPlanSubject>(),
@@ -115,7 +122,8 @@ public class RestoreStudyPlanSubjectUseCaseTests
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        var useCase = new RestoreStudyPlanSubjectUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedRestoredAtUtc);
+        var useCase = new RestoreStudyPlanSubjectUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, studyPlanSubjectId, correlationId, CancellationToken.None);
@@ -127,7 +135,7 @@ public class RestoreStudyPlanSubjectUseCaseTests
                 It.Is<StudyPlanSubjectRestoredIntegrationEvent>(integrationEvent =>
                     integrationEvent.EventId != Guid.Empty &&
                     integrationEvent.CorrelationId == correlationId &&
-                    integrationEvent.OccurredAtUtc != default &&
+                    integrationEvent.OccurredAtUtc == FixedRestoredAtUtc &&
                     integrationEvent.TenantId == tenantId &&
                     integrationEvent.StudyPlanSubjectId == studyPlanSubjectId &&
                     integrationEvent.StudyPlanId == studyPlanId &&
@@ -135,6 +143,6 @@ public class RestoreStudyPlanSubjectUseCaseTests
                     integrationEvent.Status &&
                     integrationEvent.Version == 1),
                 It.IsAny<CancellationToken>()),
-            Times.Once); 
+            Times.Once);
     }
 }

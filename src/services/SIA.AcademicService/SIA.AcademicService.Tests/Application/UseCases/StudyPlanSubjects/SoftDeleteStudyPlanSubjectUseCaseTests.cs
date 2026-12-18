@@ -4,11 +4,15 @@ using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Application.UseCases.StudyPlanSubjects;
 using SIA.AcademicService.Contracts.IntegrationEvents.StudyPlanSubjects;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.StudyPlanSubjects;
 
 public class SoftDeleteStudyPlanSubjectUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedDeletedAtUtc = new(2026, 8, 2, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldSoftDelete()
     {
@@ -18,7 +22,7 @@ public class SoftDeleteStudyPlanSubjectUseCaseTests
         var subjectId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var studyPlanSubject = new StudyPlanSubject(tenantId, studyPlanId, subjectId, 3, 6, false, null);
+        var studyPlanSubject = new StudyPlanSubject(tenantId, studyPlanId, subjectId, 3, 6, false, FixedCreatedAtUtc, null);
 
         var studyPlanSubjectId = studyPlanSubject.Id;
 
@@ -34,19 +38,20 @@ public class SoftDeleteStudyPlanSubjectUseCaseTests
                 It.IsAny<StudyPlanSubjectDeletedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new SoftDeleteStudyPlanSubjectUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedDeletedAtUtc);
+        var useCase = new SoftDeleteStudyPlanSubjectUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, studyPlanSubjectId, correlationId, CancellationToken.None);
 
         // Assert
         Assert.False(studyPlanSubject.Status);
-        Assert.NotNull(studyPlanSubject.UpdatedAtUtc);
+        Assert.Equal(FixedDeletedAtUtc, studyPlanSubject.UpdatedAtUtc);
 
         dataStore.Verify(
             x => x.SoftDeleteStudyPlanSubjectWithOutboxAsync(
                 studyPlanSubject,
-                It.IsAny<StudyPlanSubjectDeletedIntegrationEvent>(),
+                It.Is<StudyPlanSubjectDeletedIntegrationEvent>(e => e.OccurredAtUtc == FixedDeletedAtUtc),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -64,9 +69,10 @@ public class SoftDeleteStudyPlanSubjectUseCaseTests
         dataStore.Setup(x => x.GetStudyPlanSubjectByIdAsync(
                 tenantId,
                 studyPlanSubjectId,
-                It.IsAny<CancellationToken>())).ReturnsAsync((StudyPlanSubject?)null); 
+                It.IsAny<CancellationToken>())).ReturnsAsync((StudyPlanSubject?)null);
 
-        var useCase = new SoftDeleteStudyPlanSubjectUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedDeletedAtUtc);
+        var useCase = new SoftDeleteStudyPlanSubjectUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<StudyPlanSubjectNotFoundException>(() =>
@@ -90,7 +96,7 @@ public class SoftDeleteStudyPlanSubjectUseCaseTests
         var subjectId = Guid.NewGuid();
         var correlationId = Guid.NewGuid();
 
-        var studyPlanSubject = new StudyPlanSubject(tenantId, studyPlanId, subjectId, 3, 6, false, null);
+        var studyPlanSubject = new StudyPlanSubject(tenantId, studyPlanId, subjectId, 3, 6, false, FixedCreatedAtUtc, null);
 
         var studyPlanSubjectId = studyPlanSubject.Id;
 
@@ -107,7 +113,8 @@ public class SoftDeleteStudyPlanSubjectUseCaseTests
                 It.IsAny<StudyPlanSubjectDeletedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new SoftDeleteStudyPlanSubjectUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedDeletedAtUtc);
+        var useCase = new SoftDeleteStudyPlanSubjectUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, studyPlanSubjectId, correlationId, CancellationToken.None);
@@ -119,7 +126,7 @@ public class SoftDeleteStudyPlanSubjectUseCaseTests
                 It.Is<StudyPlanSubjectDeletedIntegrationEvent>(integrationEvent =>
                     integrationEvent.EventId != Guid.Empty &&
                     integrationEvent.CorrelationId == correlationId &&
-                    integrationEvent.OccurredAtUtc != default &&
+                    integrationEvent.OccurredAtUtc == FixedDeletedAtUtc &&
                     integrationEvent.TenantId == tenantId &&
                     integrationEvent.StudyPlanSubjectId == studyPlanSubjectId &&
                     integrationEvent.StudyPlanId == studyPlanId &&

@@ -4,11 +4,16 @@ using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Application.UseCases.AcademicPeriods;
 using SIA.AcademicService.Contracts.IntegrationEvents.AcademicPeriods;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.AcademicPeriods;
 
 public class ActivateAcademicPeriodUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedDeactivatedAtUtc = new(2026, 8, 2, 11, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedActivatedAtUtc = new(2026, 8, 3, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidAcademicPeriod_ShouldActivateAcademicPeriod()
     {
@@ -29,7 +34,8 @@ public class ActivateAcademicPeriodUseCaseTests
                 It.IsAny<AcademicPeriodActivatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new ActivateAcademicPeriodUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedActivatedAtUtc);
+        var useCase = new ActivateAcademicPeriodUseCase(dataStore.Object, timeProvider);
 
         // Act
         var response = await useCase.ExecuteAsync(tenantId, academicPeriod.Id, correlationId, CancellationToken.None);
@@ -39,7 +45,7 @@ public class ActivateAcademicPeriodUseCaseTests
         Assert.True(response.Status);
         Assert.Equal(academicPeriod.Id, response.Id);
         Assert.Equal(correlationId, response.CorrelationId);
-        Assert.NotNull(response.UpdatedAtUtc);
+        Assert.Equal(FixedActivatedAtUtc, response.UpdatedAtUtc);
 
         dataStore.Verify(
             x => x.GetByIdAsync(
@@ -62,7 +68,8 @@ public class ActivateAcademicPeriodUseCaseTests
                 academicPeriodId,
                 It.IsAny<CancellationToken>())).ReturnsAsync((AcademicPeriod?)null);
 
-        var useCase = new ActivateAcademicPeriodUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedActivatedAtUtc);
+        var useCase = new ActivateAcademicPeriodUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<AcademicPeriodNotFoundException>(
@@ -97,14 +104,15 @@ public class ActivateAcademicPeriodUseCaseTests
                 It.IsAny<AcademicPeriodActivatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new ActivateAcademicPeriodUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedActivatedAtUtc);
+        var useCase = new ActivateAcademicPeriodUseCase(dataStore.Object, timeProvider);
 
         // Act
         await useCase.ExecuteAsync(tenantId, academicPeriod.Id, correlationId, CancellationToken.None);
 
         // Assert
         Assert.True(academicPeriod.Status);
-        Assert.NotNull(academicPeriod.UpdatedAtUtc);
+        Assert.Equal(FixedActivatedAtUtc, academicPeriod.UpdatedAtUtc);
 
         dataStore.Verify(
             x => x.ActivateAcademicPeriodWithOutboxAsync(
@@ -112,14 +120,14 @@ public class ActivateAcademicPeriodUseCaseTests
                     x.Id == academicPeriod.Id &&
                     x.TenantId == tenantId &&
                     x.Status &&
-                    x.UpdatedAtUtc.HasValue),
+                    x.UpdatedAtUtc == FixedActivatedAtUtc),
                 It.Is<AcademicPeriodActivatedIntegrationEvent>(e =>
                     e.EventId != Guid.Empty &&
                     e.CorrelationId == correlationId &&
                     e.TenantId == tenantId &&
                     e.AcademicPeriodId == academicPeriod.Id &&
                     e.Status &&
-                    e.OccurredAtUtc == academicPeriod.UpdatedAtUtc!.Value &&
+                    e.OccurredAtUtc == FixedActivatedAtUtc &&
                     e.Version == 1),
                 It.IsAny<CancellationToken>()),
             Times.Once);
@@ -141,9 +149,10 @@ public class ActivateAcademicPeriodUseCaseTests
             new DateOnly(2026, 3, 15),
             new DateOnly(2026, 4, 15),
             new DateOnly(2026, 5, 15),
-            new DateOnly(2026, 7, 15));
+            new DateOnly(2026, 7, 15),
+            FixedCreatedAtUtc);
 
-        academicPeriod.Deactivate();
+        academicPeriod.Deactivate(FixedDeactivatedAtUtc);
 
         return academicPeriod;
     }

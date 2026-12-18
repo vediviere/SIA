@@ -5,11 +5,15 @@ using SIA.AcademicService.Application.UseCases.AcademicPeriods;
 using SIA.AcademicService.Contracts.IntegrationEvents.AcademicPeriods;
 using SIA.AcademicService.Contracts.Requests.AcademicPeriods;
 using SIA.AcademicService.Domain.Entities;
+using SIA.AcademicService.Tests.Common.Fakes;
 
 namespace SIA.AcademicService.Tests.Application.UseCases.AcademicPeriods;
 
 public class UpdateAcademicPeriodUseCaseTests
 {
+    private static readonly DateTime FixedCreatedAtUtc = new(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime FixedUpdatedAtUtc = new(2026, 8, 2, 12, 0, 0, DateTimeKind.Utc);
+
     [Fact]
     public async Task ExecuteAsync_WithValidRequest_ShouldUpdateAcademicPeriod()
     {
@@ -31,7 +35,8 @@ public class UpdateAcademicPeriodUseCaseTests
             new DateOnly(2026, 3, 31),
             new DateOnly(2026, 4, 30),
             new DateOnly(2026, 5, 31),
-            new DateOnly(2026, 7, 15));
+            new DateOnly(2026, 7, 15),
+            FixedCreatedAtUtc);
 
         var academicPeriodId = academicPeriod.Id;
 
@@ -68,7 +73,8 @@ public class UpdateAcademicPeriodUseCaseTests
                 It.IsAny<AcademicPeriodUpdatedIntegrationEvent>(),
                 It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
-        var useCase = new UpdateAcademicPeriodUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateAcademicPeriodUseCase(dataStore.Object, timeProvider);
 
         // Act
         var result = await useCase.ExecuteAsync(tenantId, academicPeriodId, request, correlationId, CancellationToken.None);
@@ -82,7 +88,7 @@ public class UpdateAcademicPeriodUseCaseTests
         Assert.Equal("Periodo Académico 2026-2", result.Name);
         Assert.Equal(new DateOnly(2026, 8, 1), result.StartDate);
         Assert.Equal(new DateOnly(2026, 12, 31), result.EndDate);
-        Assert.True(result.UpdatedAtUtc.HasValue);
+        Assert.Equal(FixedUpdatedAtUtc, result.UpdatedAtUtc);
         Assert.Equal(correlationId, result.CorrelationId);
 
         Assert.Equal("2026-2", academicPeriod.Code);
@@ -93,7 +99,7 @@ public class UpdateAcademicPeriodUseCaseTests
         dataStore.Verify(
             x => x.UpdateAcademicPeriodWithOutboxAsync(
                 academicPeriod,
-                It.IsAny<AcademicPeriodUpdatedIntegrationEvent>(),
+                It.Is<AcademicPeriodUpdatedIntegrationEvent>(e => e.OccurredAtUtc == FixedUpdatedAtUtc),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -130,11 +136,12 @@ public class UpdateAcademicPeriodUseCaseTests
                 academicPeriodId,
                 It.IsAny<CancellationToken>())).ReturnsAsync((AcademicPeriod?)null);
 
-        var useCase = new UpdateAcademicPeriodUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateAcademicPeriodUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         await Assert.ThrowsAsync<AcademicPeriodNotFoundException>(() =>
-            useCase.ExecuteAsync(tenantId, academicPeriodId, request, correlationId, CancellationToken.None)  
+            useCase.ExecuteAsync(tenantId, academicPeriodId, request, correlationId, CancellationToken.None)
         );
 
         dataStore.Verify(
@@ -167,7 +174,8 @@ public class UpdateAcademicPeriodUseCaseTests
             new DateOnly(2026, 3, 31),
             new DateOnly(2026, 4, 30),
             new DateOnly(2026, 5, 31),
-            new DateOnly(2026, 7, 15));
+            new DateOnly(2026, 7, 15),
+            FixedCreatedAtUtc);
 
         var academicPeriodId = academicPeriod.Id;
 
@@ -199,7 +207,8 @@ public class UpdateAcademicPeriodUseCaseTests
                 "2026-2",
                 It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        var useCase = new UpdateAcademicPeriodUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateAcademicPeriodUseCase(dataStore.Object, timeProvider);
 
         // Act & Assert
         var exception = await Assert.ThrowsAsync<DuplicateAcademicPeriodCodeException>(() =>
@@ -245,7 +254,8 @@ public class UpdateAcademicPeriodUseCaseTests
             new DateOnly(2026, 3, 31),
             new DateOnly(2026, 4, 30),
             new DateOnly(2026, 5, 31),
-            new DateOnly(2026, 7, 15));
+            new DateOnly(2026, 7, 15),
+            FixedCreatedAtUtc);
 
         var academicPeriodId = academicPeriod.Id;
 
@@ -290,7 +300,8 @@ public class UpdateAcademicPeriodUseCaseTests
                 })
             .Returns(Task.CompletedTask);
 
-        var useCase = new UpdateAcademicPeriodUseCase(dataStore.Object);
+        var timeProvider = new FakeTimeProvider(FixedUpdatedAtUtc);
+        var useCase = new UpdateAcademicPeriodUseCase(dataStore.Object, timeProvider);
 
         // Act
         var result = await useCase.ExecuteAsync(tenantId, academicPeriodId, request, correlationId, CancellationToken.None);
@@ -308,7 +319,7 @@ public class UpdateAcademicPeriodUseCaseTests
         Assert.Equal(academicPeriod.Status, capturedEvent.Status);
         Assert.Equal(1, capturedEvent.Version);
 
-        Assert.Equal(academicPeriod.UpdatedAtUtc, capturedEvent.OccurredAtUtc);
+        Assert.Equal(FixedUpdatedAtUtc, capturedEvent.OccurredAtUtc);
 
         dataStore.Verify(
             x => x.UpdateAcademicPeriodWithOutboxAsync(
