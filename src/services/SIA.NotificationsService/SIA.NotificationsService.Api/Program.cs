@@ -1,4 +1,4 @@
-using MassTransit;
+﻿using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using SIA.NotificationsService.Application.Interfaces.DataStores;
 using SIA.NotificationsService.Infrastructure.MessageBus.Consumers;
@@ -19,11 +19,14 @@ builder.Services.AddDbContext<NotificationsDbContext>(options =>
 
 builder.Services.AddScoped<INotificationStore, NotificationStore>();
 builder.Services.AddScoped<IDivisionHeadReferenceStore, DivisionHeadReferenceStore>();
+builder.Services.AddScoped<IPersonAccountReferenceStore, PersonAccountReferenceStore>();
 
 builder.Services.AddMassTransit(configurator =>
 {
     configurator.AddConsumer<AcademicLoadApprovedConsumer>();
     configurator.AddConsumer<DivisionHeadCreatedConsumer>();
+    configurator.AddConsumer<PersonAccountLinkedConsumer>();
+    configurator.AddConsumer<PersonAccountUnlinkedConsumer>();
 
     configurator.UsingRabbitMq((context, rabbitMq) =>
     {
@@ -46,6 +49,16 @@ builder.Services.AddMassTransit(configurator =>
         rabbitMq.ReceiveEndpoint("sia-notifications-division-head-created-v1", endpoint =>
         {
             endpoint.ConfigureConsumer<DivisionHeadCreatedConsumer>(context);
+        });
+
+        rabbitMq.ReceiveEndpoint("sia-notifications-person-account-linked-v1", endpoint =>
+        {
+            endpoint.ConfigureConsumer<PersonAccountLinkedConsumer>(context);
+        });
+
+        rabbitMq.ReceiveEndpoint("sia-notifications-person-account-unlinked-v1", endpoint =>
+        {
+            endpoint.ConfigureConsumer<PersonAccountUnlinkedConsumer>(context);
         });
     });
 });

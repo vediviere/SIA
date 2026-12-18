@@ -22,7 +22,7 @@ namespace SIA.NotificationsService.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("SIA.NotificationsService.Infrastructure.Persistence.Entities.DivisionHeadReference", b =>
+            modelBuilder.Entity("SIA.NotificationsService.Domain.References.DivisionHeadReference", b =>
                 {
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
@@ -39,6 +39,28 @@ namespace SIA.NotificationsService.Infrastructure.Persistence.Migrations
                     b.HasKey("TenantId", "DivisionHeadId");
 
                     b.ToTable("DivisionHeadReferences", (string)null);
+                });
+
+            modelBuilder.Entity("SIA.NotificationsService.Domain.References.PersonAccountReference", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("SourceOccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("TenantId", "PersonId");
+
+                    b.ToTable("PersonAccountReferences", (string)null);
                 });
 
             modelBuilder.Entity("SIA.NotificationsService.Infrastructure.Persistence.Entities.InboxMessage", b =>
