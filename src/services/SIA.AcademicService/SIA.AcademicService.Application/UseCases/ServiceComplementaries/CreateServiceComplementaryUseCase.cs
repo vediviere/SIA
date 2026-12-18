@@ -3,19 +3,18 @@ using SIA.AcademicService.Contracts.IntegrationEvents.ServiceComplementaries;
 using SIA.AcademicService.Contracts.Requests.ServiceComplementaries;
 using SIA.AcademicService.Contracts.Responses.ServiceComplementaries;
 using SIA.AcademicService.Domain.Entities;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SIA.AcademicService.Application.UseCases.ServiceComplementaries;
 
 public sealed class CreateServiceComplementaryUseCase
 {
     private readonly IServiceComplementaryDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public CreateServiceComplementaryUseCase(IServiceComplementaryDataStore dataStore)
+    public CreateServiceComplementaryUseCase(IServiceComplementaryDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task<CreateServiceComplementaryResponse> ExecuteAsync(
@@ -24,17 +23,20 @@ public sealed class CreateServiceComplementaryUseCase
         Guid correlationId,
         CancellationToken cancellationToken)
     {
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
         var serviceComplementary = new ServiceComplementary(
             tenantId,
             request.StudyPlanId,
             request.Type,
-            request.Credit);
+            request.Credit,
+            now);
 
         var integrationEvent = new ServiceComplementaryCreatedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = serviceComplementary.CreatedAtUtc,
+            OccurredAtUtc = now,
             TenantId = serviceComplementary.TenantId,
             ServiceComplementaryId = serviceComplementary.Id,
             StudyPlanId = serviceComplementary.StudyPlanId,

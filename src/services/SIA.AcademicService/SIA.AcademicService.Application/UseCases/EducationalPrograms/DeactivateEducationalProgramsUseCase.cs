@@ -7,10 +7,12 @@ namespace SIA.AcademicService.Application.UseCases.EducationalProgramsUseCase;
 public sealed class DeactivateEducationalProgramsUseCase
 {
     private readonly IEducationalProgramDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public DeactivateEducationalProgramsUseCase(IEducationalProgramDataStore dataStore)
+    public DeactivateEducationalProgramsUseCase(IEducationalProgramDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task ExecuteAsync(Guid tenantId, Guid id, Guid correlationId, CancellationToken cancellationToken)
@@ -22,13 +24,14 @@ public sealed class DeactivateEducationalProgramsUseCase
             throw new EducationalProgramNotFoundException(id);
         }
 
-        entity.Desactivate();
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        entity.Desactivate(now);
 
         var integrationEvent = new EducationalProgramDeactivatedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = entity.UpdatedAtUtc ?? DateTime.UtcNow,
+            OccurredAtUtc = now,
             TenantId = entity.TenantId,
             EducationalProgramId = entity.Id,
             Version = 1

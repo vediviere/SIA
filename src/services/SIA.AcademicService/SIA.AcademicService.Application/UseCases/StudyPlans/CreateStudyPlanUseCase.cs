@@ -10,13 +10,19 @@ namespace SIA.AcademicService.Application.UseCases.StudyPlans;
 public sealed class CreateStudyPlanUseCase
 {
     private readonly IStudyPlanDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public CreateStudyPlanUseCase(IStudyPlanDataStore dataStore)
+    public CreateStudyPlanUseCase(IStudyPlanDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
-    public async Task<CreateStudyPlanResponse> ExecuteAsync(Guid tenantId, CreateStudyPlanRequest request, Guid correlationId, CancellationToken cancellationToken)
+    public async Task<CreateStudyPlanResponse> ExecuteAsync(
+        Guid tenantId,
+        CreateStudyPlanRequest request,
+        Guid correlationId,
+        CancellationToken cancellationToken)
     {
         var normalizedCode = request.Code.Trim().ToUpperInvariant();
 
@@ -26,13 +32,22 @@ public sealed class CreateStudyPlanUseCase
             throw new DuplicateStudyPlanCodeException(normalizedCode);
         }
 
-        var studyPlan = new StudyPlan(tenantId, request.EducationalProgramId, normalizedCode, request.Name, request.Version, request.EffectiveFrom);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        var studyPlan = new StudyPlan(
+            tenantId,
+            request.EducationalProgramId,
+            normalizedCode,
+            request.Name,
+            request.Version,
+            request.EffectiveFrom,
+            now);
 
         var integrationEvent = new StudyPlanCreatedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = studyPlan.CreatedAtUtc,
+            OccurredAtUtc = now,
             TenantId = studyPlan.TenantId,
             StudyPlanId = studyPlan.Id,
             EducationalProgramId = studyPlan.EducationalProgramId,

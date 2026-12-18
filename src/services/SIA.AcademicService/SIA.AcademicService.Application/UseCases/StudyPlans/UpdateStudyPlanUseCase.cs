@@ -9,10 +9,12 @@ namespace SIA.AcademicService.Application.UseCases.StudyPlans;
 public sealed class UpdateStudyPlanUseCase
 {
     private readonly IStudyPlanDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public UpdateStudyPlanUseCase(IStudyPlanDataStore dataStore)
+    public UpdateStudyPlanUseCase(IStudyPlanDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task<UpdateStudyPlanResponse> ExecuteAsync(
@@ -24,13 +26,14 @@ public sealed class UpdateStudyPlanUseCase
             throw new StudyPlanNotFoundException(id);
         }
 
-        entity.UpdateDetails(request.Code, request.Name, request.Version, request.EffectiveFrom);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        entity.UpdateDetails(request.Code, request.Name, request.Version, request.EffectiveFrom, now);
 
         var integrationEvent = new StudyPlanUpdatedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = entity.UpdatedAtUtc ?? DateTime.UtcNow,
+            OccurredAtUtc = now,
             TenantId = entity.TenantId,
             StudyPlanId = entity.Id,
             EducationalProgramId = entity.EducationalProgramId,
@@ -54,7 +57,7 @@ public sealed class UpdateStudyPlanUseCase
             Version = entity.Version,
             EffectiveFrom = entity.EffectiveFrom,
             Status = entity.Status,
-            UpdatedAtUtc = entity.UpdatedAtUtc ?? DateTime.UtcNow
+            UpdatedAtUtc = entity.UpdatedAtUtc ?? now
         };
     }
 }

@@ -9,14 +9,20 @@ namespace SIA.AcademicService.Application.UseCases.EducationalProgramsUseCase;
 public sealed class UpdateEducationalProgramsUseCase
 {
     private readonly IEducationalProgramDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public UpdateEducationalProgramsUseCase(IEducationalProgramDataStore dataStore)
+    public UpdateEducationalProgramsUseCase(IEducationalProgramDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task<UpdateEducationalProgramsResponse> ExecuteAsync(
-        Guid tenantId, Guid id, UpdateEducationalProgramsRequest request, Guid correlationId, CancellationToken cancellationToken)
+        Guid tenantId,
+        Guid id,
+        UpdateEducationalProgramsRequest request,
+        Guid correlationId,
+        CancellationToken cancellationToken)
     {
         var entity = await _dataStore.GetByIdAsync(tenantId, id, cancellationToken);
 
@@ -25,13 +31,14 @@ public sealed class UpdateEducationalProgramsUseCase
             throw new EducationalProgramNotFoundException(id);
         }
 
-        entity.UpdateDetails(request.Code, request.Name, request.Level);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        entity.UpdateDetails(request.Code, request.Name, request.Level, now);
 
         var integrationEvent = new EducationalProgramUpdatedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = entity.UpdatedAtUtc ?? DateTime.UtcNow,
+            OccurredAtUtc = now,
             TenantId = entity.TenantId,
             EducationalProgramId = entity.Id,
             Code = entity.Code,
@@ -51,7 +58,7 @@ public sealed class UpdateEducationalProgramsUseCase
             Name = entity.Name,
             Level = entity.Level,
             Status = entity.Status,
-            UpdatedAtUtc = entity.UpdatedAtUtc ?? DateTime.UtcNow
+            UpdatedAtUtc = entity.UpdatedAtUtc ?? now
         };
     }
 }
