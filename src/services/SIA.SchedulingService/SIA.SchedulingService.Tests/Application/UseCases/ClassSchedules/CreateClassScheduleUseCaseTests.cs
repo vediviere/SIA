@@ -64,7 +64,9 @@ public sealed class CreateClassScheduleUseCaseTests
         var response = await useCase.ExecuteAsync(differentTenantId, request, correlationId, CancellationToken.None);
 
         Assert.Equal(differentTenantId, response.TenantId);
+        Assert.NotNull(dataStore.AddedSchedule);
         Assert.Equal(differentTenantId, dataStore.AddedSchedule.TenantId);
+        Assert.NotNull(dataStore.AddedEvent);
         Assert.Equal(differentTenantId, dataStore.AddedEvent.TenantId);
     }
 }
