@@ -1,4 +1,6 @@
-using SIA.TeacherBff.Clients.Documents;
+﻿using SIA.TeacherBff.Clients.Documents;
+using SIA.TeacherBff.Clients.Scheduling;
+using SIA.TeacherBff.Clients.Staff;
 using SIA.TeacherBff.Configuration;
 using SIA.TeacherBff.Infrastructure.Http;
 
@@ -34,5 +36,19 @@ public static class ClientExtensions
       client.BaseAddress = url;
       client.Timeout = TimeSpan.FromSeconds(30);
     }).AddHttpMessageHandler<RequestContextHandler>();
-  }
+
+    var staffUrl = ServiceConfig.GetUrl(configuration, ServiceConfig.Staff);
+    services.AddHttpClient<IStaffProfileClient, StaffProfileClient>(client =>
+    {
+        client.BaseAddress = staffUrl;
+        client.Timeout = TimeSpan.FromSeconds(30);
+    }).AddHttpMessageHandler<RequestContextHandler>();
+
+    var schedulingUrl = ServiceConfig.GetUrl(configuration, ServiceConfig.Scheduling);
+    services.AddHttpClient<ISchedulingClient, SchedulingClient>(client =>
+    {
+        client.BaseAddress = schedulingUrl;
+        client.Timeout = TimeSpan.FromSeconds(30);
+    }).AddHttpMessageHandler<RequestContextHandler>();
+   }
 }
