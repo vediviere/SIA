@@ -58,7 +58,9 @@ public sealed class CreateClassroomTypeUseCaseTests
         var response = await useCase.ExecuteAsync(differentTenantId, request, correlationId, CancellationToken.None);
 
         Assert.Equal(differentTenantId, response.TenantId);
+        Assert.NotNull(dataStore.AddedType);
         Assert.Equal(differentTenantId, dataStore.AddedType.TenantId);
+        Assert.NotNull(dataStore.AddedEvent);
         Assert.Equal(differentTenantId, dataStore.AddedEvent.TenantId);
     }
 

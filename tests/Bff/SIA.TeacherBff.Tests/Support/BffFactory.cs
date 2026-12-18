@@ -1,12 +1,14 @@
+﻿using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.VisualStudio.TestPlatform.TestHost;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 using SIA.TeacherBff.Clients.Documents;
+using SIA.TeacherBff.Clients.Scheduling;
+using SIA.TeacherBff.Clients.Staff;
 
 namespace SIA.TeacherBff.Tests.Support;
 
@@ -33,12 +35,17 @@ public sealed class BffFactory : WebApplicationFactory<Program>
       services.AddControllers().AddApplicationPart(typeof(ProbeController).Assembly);
       services.AddHttpClient<IDocumentsClient, DocumentsClient>()
         .ConfigurePrimaryHttpMessageHandler(() => new FakeDocumentsHandler(DocumentsService));
+      services.AddHttpClient<IStaffProfileClient, StaffProfileClient>()
+        .ConfigurePrimaryHttpMessageHandler(() => new FakeStaffAndSchedulingHandler(StaffAndSchedulingService));
+      services.AddHttpClient<ISchedulingClient, SchedulingClient>()
+        .ConfigurePrimaryHttpMessageHandler(() => new FakeStaffAndSchedulingHandler(StaffAndSchedulingService));
     });
   }
 
   public FakeDocumentsService DocumentsService { get; } = new();
+  public FakeStaffAndSchedulingService StaffAndSchedulingService { get; } = new();
 
-  public string CreateToken(Guid tenantId, params string[] roles)
+    public string CreateToken(Guid tenantId, params string[] roles)
   {
     var claims = new List<Claim>
     {
