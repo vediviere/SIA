@@ -1,19 +1,18 @@
 ﻿using SIA.AcademicService.Application.Common.Exceptions;
 using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Contracts.IntegrationEvents.StudyPlanSubjects;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SIA.AcademicService.Application.UseCases.StudyPlanSubjects;
 
 public sealed class SoftDeleteStudyPlanSubjectUseCase
 {
     private readonly IStudyPlanSubjectDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public SoftDeleteStudyPlanSubjectUseCase(IStudyPlanSubjectDataStore dataStore)
+    public SoftDeleteStudyPlanSubjectUseCase(IStudyPlanSubjectDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task ExecuteAsync(
@@ -32,17 +31,18 @@ public sealed class SoftDeleteStudyPlanSubjectUseCase
             throw new StudyPlanSubjectNotFoundException(studyPlanSubjectId);
         }
 
-        studyPlanSubject.SoftDelete();
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        studyPlanSubject.SoftDelete(now);
 
         var integrationEvent = new StudyPlanSubjectDeletedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = studyPlanSubject.UpdatedAtUtc ?? DateTime.UtcNow,
+            OccurredAtUtc = now,
             TenantId = studyPlanSubject.TenantId,
             StudyPlanSubjectId = studyPlanSubject.Id,
-            StudyPlanId = studyPlanSubject.StudyPlanId, 
-            SubjectId = studyPlanSubject.SubjectId,    
+            StudyPlanId = studyPlanSubject.StudyPlanId,
+            SubjectId = studyPlanSubject.SubjectId,
             Status = studyPlanSubject.Status,
             Version = 1
         };

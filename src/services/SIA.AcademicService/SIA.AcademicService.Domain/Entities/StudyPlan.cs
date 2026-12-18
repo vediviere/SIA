@@ -11,8 +11,9 @@ public sealed class StudyPlan
         string code,
         string name,
         string version,
-        DateOnly effectiveFrom)
-    { 
+        DateOnly effectiveFrom,
+        DateTime createdAtUtc)
+    {
         if (tenantId == Guid.Empty)
         {
             throw new ArgumentException(
@@ -41,7 +42,7 @@ public sealed class StudyPlan
                 nameof(name));
         }
 
-        if (string.IsNullOrWhiteSpace (version))
+        if (string.IsNullOrWhiteSpace(version))
         {
             throw new ArgumentException(
                 "La version del plan de estudios es obligatoria.",
@@ -63,7 +64,7 @@ public sealed class StudyPlan
         Version = version.Trim();
         EffectiveFrom = effectiveFrom;
         Status = true;
-        CreatedAtUtc = DateTime.UtcNow;
+        CreatedAtUtc = createdAtUtc;
     }
 
     public Guid Id { get; private set; }
@@ -72,24 +73,24 @@ public sealed class StudyPlan
     public string Code { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string Version { get; private set; } = string.Empty;
-    public DateOnly EffectiveFrom {  get; private set; }
+    public DateOnly EffectiveFrom { get; private set; }
     public bool Status { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime? UpdatedAtUtc { get; private set; }
 
-    public void Desactivate()
+    public void Desactivate(DateTime updatedAtUtc)
     {
         Status = false;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
-    public void Activate()
+    public void Activate(DateTime updatedAtUtc)
     {
         Status = true;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
-    public void UpdateDetails(string code, string name, string version, DateOnly effectiveFrom)
+    public void UpdateDetails(string code, string name, string version, DateOnly effectiveFrom, DateTime updatedAtUtc)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
@@ -115,6 +116,6 @@ public sealed class StudyPlan
         Name = name.Trim();
         Version = version.Trim();
         EffectiveFrom = effectiveFrom;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 }

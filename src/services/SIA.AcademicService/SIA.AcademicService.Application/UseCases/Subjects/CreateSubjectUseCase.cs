@@ -1,19 +1,21 @@
+﻿using SIA.AcademicService.Application.Common.Exceptions;
 using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Contracts.IntegrationEvents.Subjects;
 using SIA.AcademicService.Contracts.Requests.Subjects;
 using SIA.AcademicService.Contracts.Responses.Subjects;
 using SIA.AcademicService.Domain.Entities;
-using SIA.AcademicService.Application.Common.Exceptions;
 
 namespace SIA.AcademicService.Application.UseCases.Subjects;
 
 public sealed class CreateSubjectUseCase
 {
     private readonly ISubjectDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public CreateSubjectUseCase(ISubjectDataStore dataStore)
+    public CreateSubjectUseCase(ISubjectDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task<CreateSubjectResponse> ExecuteAsync(
@@ -34,6 +36,8 @@ public sealed class CreateSubjectUseCase
             throw new DuplicateSubjectCodeException(normalizedCode);
         }
 
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
         var subject = new Subject(
             tenantId,
             normalizedCode,
@@ -41,13 +45,14 @@ public sealed class CreateSubjectUseCase
             request.Semester,
             request.TheoryHours,
             request.PracticeHours,
-            request.Credits);
+            request.Credits,
+            now);
 
         var integrationEvent = new SubjectCreatedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = subject.CreatedAtUtc,
+            OccurredAtUtc = now,
             TenantId = subject.TenantId,
             SubjectId = subject.Id,
             Code = subject.Code,

@@ -13,6 +13,7 @@ public sealed class StudyPlanSubject
         int semester,
         int credits,
         bool isRequired,
+        DateTime createdAtUtc,
         Guid? prerequisiteSubjectId = null)
     {
         if (tenantId == Guid.Empty)
@@ -48,7 +49,7 @@ public sealed class StudyPlanSubject
         IsRequired = isRequired;
         PrerequisiteSubjectId = prerequisiteSubjectId;
         Status = true;
-        CreatedAtUtc = DateTime.UtcNow;
+        CreatedAtUtc = createdAtUtc;
     }
 
     public Guid Id { get; private set; }
@@ -67,21 +68,22 @@ public sealed class StudyPlanSubject
     public StudyPlan? StudyPlan { get; private set; }
     public Subject? PrerequisiteSubject { get; private set; }
 
-    public void SoftDelete()
+    public void SoftDelete(DateTime updatedAtUtc)
     {
         Status = false;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 
-    public void Restore()
+    public void Restore(DateTime updatedAtUtc)
     {
         Status = true;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
-    public void Update(int semester, int credits, bool isRequired, Guid? prerequisiteSubjectId)
+
+    public void Update(int semester, int credits, bool isRequired, Guid? prerequisiteSubjectId, DateTime updatedAtUtc)
     {
         if (semester <= 0)
-            throw new ArgumentOutOfRangeException(nameof(semester), "El semestre debe ser mayor que cero.");
+            throw new ArgumentOutOfRangeException(nameof(semester), "El semestre debe ser mayor a cero.");
 
         if (credits <= 0)
             throw new ArgumentOutOfRangeException(nameof(credits), "Los créditos deben ser mayores que cero.");
@@ -99,6 +101,6 @@ public sealed class StudyPlanSubject
         Credits = credits;
         IsRequired = isRequired;
         PrerequisiteSubjectId = prerequisiteSubjectId;
-        UpdatedAtUtc = DateTime.UtcNow;
+        UpdatedAtUtc = updatedAtUtc;
     }
 }

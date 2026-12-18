@@ -10,7 +10,7 @@ namespace SIA.AcademicService.Api.Controllers.Academic;
 [ApiController]
 [Route("api/academic-context")]
 [Authorize]
-public class AcademicContextController : ControllerBase
+public sealed class AcademicContextController : ControllerBase
 {
     private readonly GetAcademicContextUseCase _useCase;
 

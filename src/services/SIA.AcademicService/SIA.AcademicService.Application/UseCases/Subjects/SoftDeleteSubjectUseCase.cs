@@ -1,16 +1,18 @@
+﻿using SIA.AcademicService.Application.Common.Exceptions;
 using SIA.AcademicService.Application.Interfaces.DataStores;
 using SIA.AcademicService.Contracts.IntegrationEvents.Subjects;
-using SIA.AcademicService.Application.Common.Exceptions;
 
 namespace SIA.AcademicService.Application.UseCases.Subjects;
 
 public sealed class SoftDeleteSubjectUseCase
 {
     private readonly ISubjectDataStore _subjectDataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public SoftDeleteSubjectUseCase(ISubjectDataStore subjectDataStore)
+    public SoftDeleteSubjectUseCase(ISubjectDataStore subjectDataStore, TimeProvider timeProvider)
     {
         _subjectDataStore = subjectDataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task ExecuteAsync(
@@ -26,13 +28,14 @@ public sealed class SoftDeleteSubjectUseCase
             throw new SubjectNotFoundException(subjectId);
         }
 
-        subject.SoftDelete();
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        subject.SoftDelete(now);
 
         var integrationEvent = new SubjectDeletedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = subject.UpdatedAtUtc ?? DateTime.UtcNow,
+            OccurredAtUtc = now,
             TenantId = subject.TenantId,
             SubjectId = subject.Id,
             Version = 1

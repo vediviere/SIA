@@ -10,10 +10,12 @@ namespace SIA.AcademicService.Application.UseCases.StudyPlanSubjects;
 public sealed class CreateStudyPlanSubjectUseCase
 {
     private readonly IStudyPlanSubjectDataStore _dataStore;
+    private readonly TimeProvider _timeProvider;
 
-    public CreateStudyPlanSubjectUseCase(IStudyPlanSubjectDataStore dataStore)
+    public CreateStudyPlanSubjectUseCase(IStudyPlanSubjectDataStore dataStore, TimeProvider timeProvider)
     {
         _dataStore = dataStore;
+        _timeProvider = timeProvider;
     }
 
     public async Task<CreateStudyPlanSubjectResponse> ExecuteAsync(
@@ -47,6 +49,8 @@ public sealed class CreateStudyPlanSubjectUseCase
             }
         }
 
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
         var studyPlanSubject = new StudyPlanSubject(
             tenantId,
             request.StudyPlanId,
@@ -54,13 +58,14 @@ public sealed class CreateStudyPlanSubjectUseCase
             request.Semester,
             request.Credits,
             request.IsRequired,
+            now,
             request.PrerequisiteSubjectId);
 
         var integrationEvent = new StudyPlanSubjectCreatedIntegrationEvent
         {
             EventId = Guid.NewGuid(),
             CorrelationId = correlationId,
-            OccurredAtUtc = studyPlanSubject.CreatedAtUtc,
+            OccurredAtUtc = now,
             TenantId = studyPlanSubject.TenantId,
             StudyPlanSubjectId = studyPlanSubject.Id,
             StudyPlanId = studyPlanSubject.StudyPlanId,
