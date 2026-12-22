@@ -8,6 +8,9 @@ namespace SIA.NotificationsService.Infrastructure.MessageBus.Consumers;
 
 public sealed class AcademicLoadApprovedConsumer : IConsumer<AcademicLoadApprovedIntegrationEvent>
 {
+    private const string ApprovalMessage =
+        "La carga académica fue aprobada. Las cargas están disponibles para iniciar la generación de horarios.";
+
     private readonly INotificationStore _notificationStore;
 
     public AcademicLoadApprovedConsumer(INotificationStore notificationStore)
@@ -29,7 +32,8 @@ public sealed class AcademicLoadApprovedConsumer : IConsumer<AcademicLoadApprove
             integrationEvent.EducationalProgramId,
             integrationEvent.AcademicPeriodId,
             integrationEvent.DivisionHeadId,
-            integrationEvent.Version);
+            integrationEvent.Version,
+            ApprovalMessage);
 
         return _notificationStore.SaveAsync(eventData, context.CancellationToken);
     }

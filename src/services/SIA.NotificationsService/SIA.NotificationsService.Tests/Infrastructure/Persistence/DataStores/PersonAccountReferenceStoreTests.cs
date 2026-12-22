@@ -4,6 +4,8 @@ using SIA.NotificationsService.Application.Models.Notifications;
 using SIA.NotificationsService.Domain.References;
 using SIA.NotificationsService.Infrastructure.Persistence;
 using SIA.NotificationsService.Infrastructure.Persistence.DataStores;
+using SIA.NotificationsService.Infrastructure.Persistence.Entities;
+using SIA.SchedulingService.Contracts.IntegrationEvents;
 
 namespace SIA.NotificationsService.Tests.Infrastructure.Persistence.DataStores;
 
@@ -20,7 +22,7 @@ public sealed class PersonAccountReferenceStoreTests
         await dbContext.Database.EnsureCreatedAsync();
         var eventData = CreateData();
 
-        var result = await new PersonAccountReferenceStore(dbContext)
+        var result = await new PersonAccountReferenceStore(dbContext, new NotificationStore(dbContext))
             .SaveAsync(eventData, CancellationToken.None);
 
         var reference = Assert.Single(await dbContext.PersonAccountReferences.AsNoTracking().ToListAsync());
@@ -54,7 +56,8 @@ public sealed class PersonAccountReferenceStoreTests
         var eventData = CreateData(tenantId: tenantId, personId: personId, userId: newUserId,
             occurredAtUtc: Later, isActive: true);
 
-        await new PersonAccountReferenceStore(dbContext).SaveAsync(eventData, CancellationToken.None);
+        await new PersonAccountReferenceStore(dbContext, new NotificationStore(dbContext))
+            .SaveAsync(eventData, CancellationToken.None);
 
         var reference = Assert.Single(await dbContext.PersonAccountReferences.AsNoTracking().ToListAsync());
         Assert.Equal(newUserId, reference.UserId);
@@ -79,7 +82,8 @@ public sealed class PersonAccountReferenceStoreTests
             occurredAtUtc: Later, isActive: false,
             eventType: "PersonAccountUnlinkedIntegrationEvent.v1");
 
-        await new PersonAccountReferenceStore(dbContext).SaveAsync(eventData, CancellationToken.None);
+        await new PersonAccountReferenceStore(dbContext, new NotificationStore(dbContext))
+            .SaveAsync(eventData, CancellationToken.None);
 
         var reference = Assert.Single(await dbContext.PersonAccountReferences.AsNoTracking().ToListAsync());
         Assert.Equal(userId, reference.UserId);
@@ -102,7 +106,8 @@ public sealed class PersonAccountReferenceStoreTests
         var eventData = CreateData(tenantId: tenantId, personId: personId,
             userId: newUserId, occurredAtUtc: Later, isActive: true);
 
-        await new PersonAccountReferenceStore(dbContext).SaveAsync(eventData, CancellationToken.None);
+        await new PersonAccountReferenceStore(dbContext, new NotificationStore(dbContext))
+            .SaveAsync(eventData, CancellationToken.None);
 
         var reference = Assert.Single(await dbContext.PersonAccountReferences.AsNoTracking().ToListAsync());
         Assert.Equal(newUserId, reference.UserId);
@@ -116,13 +121,78 @@ public sealed class PersonAccountReferenceStoreTests
         await using var connection = await OpenConnectionAsync();
         await using var dbContext = new NotificationsDbContext(CreateOptions(connection));
         await dbContext.Database.EnsureCreatedAsync();
-        var store = new PersonAccountReferenceStore(dbContext);
+        var store = new PersonAccountReferenceStore(dbContext, new NotificationStore(dbContext));
         var eventData = CreateData();
 
         Assert.True(await store.SaveAsync(eventData, CancellationToken.None));
+        var currentUserId = Guid.NewGuid();
+        var newerEvent = eventData with
+        {
+            EventId = Guid.NewGuid(),
+            UserId = currentUserId,
+            IsActive = false,
+            OccurredAtUtc = Later
+        };
+        Assert.True(await store.SaveAsync(newerEvent, CancellationToken.None));
         Assert.False(await store.SaveAsync(eventData, CancellationToken.None));
-        Assert.Single(await dbContext.PersonAccountReferences.AsNoTracking().ToListAsync());
-        Assert.Single(await dbContext.InboxMessages.AsNoTracking().ToListAsync());
+
+        var reference = Assert.Single(await dbContext.PersonAccountReferences.AsNoTracking().ToListAsync());
+        Assert.Equal(currentUserId, reference.UserId);
+        Assert.False(reference.IsActive);
+        Assert.Equal(Later, reference.SourceOccurredAtUtc);
+        Assert.Equal(2, await dbContext.InboxMessages.AsNoTracking().CountAsync());
+    }
+
+    [Fact]
+    public async Task SaveAsync_WithDuplicateEventIdAndDifferentPayload_ShouldKeepProjectionAndResolveUsingPersistedState()
+    {
+        await using var connection = await OpenConnectionAsync();
+        await using var dbContext = new NotificationsDbContext(CreateOptions(connection));
+        await dbContext.Database.EnsureCreatedAsync();
+        var tenantId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var currentUserId = Guid.NewGuid();
+        var notificationStore = new NotificationStore(dbContext);
+        var approval = CreateApprovalData(tenantId);
+        await notificationStore.SaveAsync(approval, CancellationToken.None);
+
+        dbContext.DivisionHeadReferences.Add(new DivisionHeadReference(
+            tenantId, approval.DivisionHeadId, personId, Earlier));
+        dbContext.PersonAccountReferences.Add(new PersonAccountReference(
+            tenantId, personId, currentUserId, true, Later));
+        var originalAccountEvent = CreateData(
+            tenantId: tenantId,
+            personId: personId,
+            userId: currentUserId,
+            occurredAtUtc: Later,
+            isActive: true);
+        var inbox = new InboxMessage(
+            originalAccountEvent.EventId,
+            originalAccountEvent.EventType,
+            originalAccountEvent.SourceService,
+            originalAccountEvent.TenantId,
+            originalAccountEvent.CorrelationId);
+        inbox.MarkAsProcessed();
+        dbContext.InboxMessages.Add(inbox);
+        await dbContext.SaveChangesAsync();
+
+        var duplicateWithDifferentPayload = originalAccountEvent with
+        {
+            UserId = Guid.NewGuid(),
+            IsActive = false,
+            OccurredAtUtc = Later.AddDays(1)
+        };
+        Assert.False(await new PersonAccountReferenceStore(dbContext, notificationStore)
+            .SaveAsync(duplicateWithDifferentPayload, CancellationToken.None));
+
+        var reference = Assert.Single(await dbContext.PersonAccountReferences.AsNoTracking().ToListAsync());
+        var notification = Assert.Single(await dbContext.NotificationRecords.AsNoTracking().ToListAsync());
+        Assert.Equal(currentUserId, reference.UserId);
+        Assert.True(reference.IsActive);
+        Assert.Equal(Later, reference.SourceOccurredAtUtc);
+        Assert.Equal(currentUserId, notification.RecipientUserId);
+        Assert.NotNull(notification.GeneratedAtUtc);
+        Assert.Equal(2, await dbContext.InboxMessages.AsNoTracking().CountAsync());
     }
 
     [Fact]
@@ -134,7 +204,7 @@ public sealed class PersonAccountReferenceStoreTests
         var personId = Guid.NewGuid();
         var firstTenantId = Guid.NewGuid();
         var secondTenantId = Guid.NewGuid();
-        var store = new PersonAccountReferenceStore(dbContext);
+        var store = new PersonAccountReferenceStore(dbContext, new NotificationStore(dbContext));
 
         await store.SaveAsync(CreateData(tenantId: firstTenantId, personId: personId), CancellationToken.None);
         await store.SaveAsync(CreateData(tenantId: secondTenantId, personId: personId), CancellationToken.None);
@@ -161,7 +231,8 @@ public sealed class PersonAccountReferenceStoreTests
         var olderEvent = CreateData(tenantId: tenantId, personId: personId,
             occurredAtUtc: Earlier, isActive: false);
 
-        await new PersonAccountReferenceStore(dbContext).SaveAsync(olderEvent, CancellationToken.None);
+        await new PersonAccountReferenceStore(dbContext, new NotificationStore(dbContext))
+            .SaveAsync(olderEvent, CancellationToken.None);
 
         var reference = Assert.Single(await dbContext.PersonAccountReferences.AsNoTracking().ToListAsync());
         var inbox = Assert.Single(await dbContext.InboxMessages.AsNoTracking().ToListAsync());
@@ -187,7 +258,8 @@ public sealed class PersonAccountReferenceStoreTests
         var eventData = CreateData(tenantId: tenantId, personId: personId,
             userId: newUserId, occurredAtUtc: Earlier, isActive: false);
 
-        await new PersonAccountReferenceStore(dbContext).SaveAsync(eventData, CancellationToken.None);
+        await new PersonAccountReferenceStore(dbContext, new NotificationStore(dbContext))
+            .SaveAsync(eventData, CancellationToken.None);
 
         var reference = Assert.Single(await dbContext.PersonAccountReferences.AsNoTracking().ToListAsync());
         Assert.Equal(newUserId, reference.UserId);
@@ -226,4 +298,18 @@ public sealed class PersonAccountReferenceStoreTests
                 : "PersonAccountUnlinkedIntegrationEvent.v1"),
             "SIA.AcademicStaffService",
             isActive);
+
+    private static NotificationEventData CreateApprovalData(Guid tenantId) => new(
+        Guid.NewGuid(),
+        SchedulingIntegrationEventTypes.AcademicLoadApprovedV1,
+        "SIA.SchedulingService",
+        tenantId,
+        Guid.NewGuid(),
+        Earlier,
+        Guid.NewGuid(),
+        Guid.NewGuid(),
+        Guid.NewGuid(),
+        Guid.NewGuid(),
+        1,
+        "Aprobada");
 }

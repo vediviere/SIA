@@ -6,9 +6,12 @@ using Microsoft.Extensions.DependencyInjection;
 using SIA.AcademicStaffService.Contracts.IntegrationEvents.DivisionHeads;
 using SIA.NotificationsService.Application.Interfaces.DataStores;
 using SIA.NotificationsService.Application.Models.Notifications;
+using SIA.NotificationsService.Domain.References;
 using SIA.NotificationsService.Infrastructure.MessageBus.Consumers;
 using SIA.NotificationsService.Infrastructure.Persistence;
 using SIA.NotificationsService.Infrastructure.Persistence.DataStores;
+using SIA.NotificationsService.Infrastructure.Persistence.Entities;
+using SIA.SchedulingService.Contracts.IntegrationEvents;
 
 namespace SIA.NotificationsService.Tests.Infrastructure.Consumers;
 
@@ -54,12 +57,93 @@ public sealed class DivisionHeadCreatedConsumerTests
         await using var connection = await OpenConnectionAsync();
         await using var db = new NotificationsDbContext(CreateOptions(connection));
         await db.Database.EnsureCreatedAsync();
-        var store = new DivisionHeadReferenceStore(db);
+        var store = new DivisionHeadReferenceStore(db, new NotificationStore(db));
         var eventData = CreateData();
 
         Assert.True(await store.SaveAsync(eventData, CancellationToken.None));
+        var newerEvent = eventData with { EventId = Guid.NewGuid(), OccurredAtUtc = Later };
+        Assert.True(await store.SaveAsync(newerEvent, CancellationToken.None));
         Assert.False(await store.SaveAsync(eventData, CancellationToken.None));
-        Assert.Single(await db.DivisionHeadReferences.ToListAsync());
+
+        var reference = Assert.Single(await db.DivisionHeadReferences.AsNoTracking().ToListAsync());
+        Assert.Equal(eventData.PersonId, reference.PersonId);
+        Assert.Equal(Later, reference.SourceOccurredAtUtc);
+        Assert.Equal(2, await db.InboxMessages.CountAsync());
+    }
+
+    [Fact]
+    public async Task Store_WithDuplicateEventIdAndDifferentPerson_ShouldKeepProjectionAndResolveUsingPersistedPerson()
+    {
+        await using var connection = await OpenConnectionAsync();
+        await using var db = new NotificationsDbContext(CreateOptions(connection));
+        await db.Database.EnsureCreatedAsync();
+        var tenantId = Guid.NewGuid();
+        var divisionHeadId = Guid.NewGuid();
+        var currentPersonId = Guid.NewGuid();
+        var currentUserId = Guid.NewGuid();
+        var notificationStore = new NotificationStore(db);
+        var approval = CreateApprovalData(tenantId, divisionHeadId);
+        await notificationStore.SaveAsync(approval, CancellationToken.None);
+
+        var originalReferenceEvent = CreateData() with
+        {
+            TenantId = tenantId,
+            DivisionHeadId = divisionHeadId,
+            PersonId = currentPersonId,
+            OccurredAtUtc = Earlier
+        };
+        db.DivisionHeadReferences.Add(new DivisionHeadReference(
+            tenantId, divisionHeadId, currentPersonId, Earlier));
+        db.PersonAccountReferences.Add(new PersonAccountReference(
+            tenantId, currentPersonId, currentUserId, true, Later));
+        var inbox = new InboxMessage(
+            originalReferenceEvent.EventId,
+            originalReferenceEvent.EventType,
+            originalReferenceEvent.SourceService,
+            originalReferenceEvent.TenantId,
+            originalReferenceEvent.CorrelationId);
+        inbox.MarkAsProcessed();
+        db.InboxMessages.Add(inbox);
+        await db.SaveChangesAsync();
+
+        var duplicateWithDifferentPayload = originalReferenceEvent with
+        {
+            PersonId = Guid.NewGuid(),
+            OccurredAtUtc = Later
+        };
+        Assert.False(await new DivisionHeadReferenceStore(db, notificationStore)
+            .SaveAsync(duplicateWithDifferentPayload, CancellationToken.None));
+
+        var reference = Assert.Single(await db.DivisionHeadReferences.AsNoTracking().ToListAsync());
+        var notification = Assert.Single(await db.NotificationRecords.AsNoTracking().ToListAsync());
+        Assert.Equal(currentPersonId, reference.PersonId);
+        Assert.Equal(Earlier, reference.SourceOccurredAtUtc);
+        Assert.Equal(currentUserId, notification.RecipientUserId);
+        Assert.NotNull(notification.GeneratedAtUtc);
+        Assert.Equal(2, await db.InboxMessages.CountAsync());
+    }
+
+    [Fact]
+    public async Task Store_WithNewerEventForSamePerson_ShouldAdvanceSourceOccurredAtUtc()
+    {
+        await using var connection = await OpenConnectionAsync();
+        await using var db = new NotificationsDbContext(CreateOptions(connection));
+        await db.Database.EnsureCreatedAsync();
+        var original = CreateData();
+        db.DivisionHeadReferences.Add(new DivisionHeadReference(
+            original.TenantId,
+            original.DivisionHeadId,
+            original.PersonId,
+            Earlier));
+        await db.SaveChangesAsync();
+
+        var newer = original with { EventId = Guid.NewGuid(), OccurredAtUtc = Later };
+        Assert.True(await new DivisionHeadReferenceStore(db, new NotificationStore(db))
+            .SaveAsync(newer, CancellationToken.None));
+
+        var reference = Assert.Single(await db.DivisionHeadReferences.AsNoTracking().ToListAsync());
+        Assert.Equal(original.PersonId, reference.PersonId);
+        Assert.Equal(Later, reference.SourceOccurredAtUtc);
         Assert.Single(await db.InboxMessages.ToListAsync());
     }
 
@@ -82,7 +166,8 @@ public sealed class DivisionHeadCreatedConsumerTests
             OccurredAtUtc = Earlier
         };
 
-        Assert.True(await new DivisionHeadReferenceStore(db).SaveAsync(oldEvent, CancellationToken.None));
+        Assert.True(await new DivisionHeadReferenceStore(db, new NotificationStore(db))
+            .SaveAsync(oldEvent, CancellationToken.None));
         var reference = Assert.Single(await db.DivisionHeadReferences.AsNoTracking().ToListAsync());
         Assert.Equal(latestPersonId, reference.PersonId);
         Assert.Equal(Later, reference.SourceOccurredAtUtc);
@@ -110,7 +195,8 @@ public sealed class DivisionHeadCreatedConsumerTests
             OccurredAtUtc = useLaterTimestamp ? Later : Earlier
         };
 
-        Assert.True(await new DivisionHeadReferenceStore(db).SaveAsync(conflictingEvent, CancellationToken.None));
+        Assert.True(await new DivisionHeadReferenceStore(db, new NotificationStore(db))
+            .SaveAsync(conflictingEvent, CancellationToken.None));
 
         var reference = Assert.Single(await db.DivisionHeadReferences.AsNoTracking().ToListAsync());
         var inbox = Assert.Single(await db.InboxMessages.AsNoTracking().ToListAsync());
@@ -128,7 +214,7 @@ public sealed class DivisionHeadCreatedConsumerTests
         await using var db = new NotificationsDbContext(CreateOptions(connection));
         await db.Database.EnsureCreatedAsync();
         var divisionHeadId = Guid.NewGuid();
-        var store = new DivisionHeadReferenceStore(db);
+        var store = new DivisionHeadReferenceStore(db, new NotificationStore(db));
 
         Assert.True(await store.SaveAsync(CreateData() with { DivisionHeadId = divisionHeadId }, CancellationToken.None));
         Assert.True(await store.SaveAsync(CreateData() with { DivisionHeadId = divisionHeadId }, CancellationToken.None));
@@ -148,7 +234,8 @@ public sealed class DivisionHeadCreatedConsumerTests
             """);
 
         await Assert.ThrowsAsync<DbUpdateException>(() =>
-            new DivisionHeadReferenceStore(db).SaveAsync(CreateData(), CancellationToken.None));
+            new DivisionHeadReferenceStore(db, new NotificationStore(db))
+                .SaveAsync(CreateData(), CancellationToken.None));
 
         Assert.Empty(await db.DivisionHeadReferences.AsNoTracking().ToListAsync());
         Assert.Empty(await db.InboxMessages.AsNoTracking().ToListAsync());
@@ -159,6 +246,7 @@ public sealed class DivisionHeadCreatedConsumerTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddDbContext<NotificationsDbContext>(options => options.UseSqlite(connection));
+        services.AddScoped<INotificationStore, NotificationStore>();
         services.AddScoped<IDivisionHeadReferenceStore, DivisionHeadReferenceStore>();
         services.AddMassTransitTestHarness(configurator => configurator.AddConsumer<DivisionHeadCreatedConsumer>());
         return services;
@@ -201,4 +289,18 @@ public sealed class DivisionHeadCreatedConsumerTests
         Guid.NewGuid(),
         Guid.NewGuid(),
         Earlier);
+
+    private static NotificationEventData CreateApprovalData(Guid tenantId, Guid divisionHeadId) => new(
+        Guid.NewGuid(),
+        SchedulingIntegrationEventTypes.AcademicLoadApprovedV1,
+        "SIA.SchedulingService",
+        tenantId,
+        Guid.NewGuid(),
+        Earlier,
+        Guid.NewGuid(),
+        Guid.NewGuid(),
+        Guid.NewGuid(),
+        divisionHeadId,
+        1,
+        "Aprobada");
 }

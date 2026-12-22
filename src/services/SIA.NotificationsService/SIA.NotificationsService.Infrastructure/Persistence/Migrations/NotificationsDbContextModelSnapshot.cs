@@ -126,6 +126,14 @@ namespace SIA.NotificationsService.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("EducationalProgramId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("GeneratedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<DateTime>("OccurredAtUtc")
                         .HasColumnType("datetime2");
 
@@ -134,6 +142,9 @@ namespace SIA.NotificationsService.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("ReceivedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("RecipientUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("SourceEventId")
                         .HasColumnType("uniqueidentifier");
@@ -158,8 +169,12 @@ namespace SIA.NotificationsService.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId");
 
+                    b.HasIndex("TenantId", "DivisionHeadId", "GeneratedAtUtc");
+
                     b.ToTable("NotificationRecords", null, t =>
                         {
+                            t.HasCheckConstraint("CK_NotificationRecords_GenerationState", "([RecipientUserId] IS NULL AND [GeneratedAtUtc] IS NULL) OR ([RecipientUserId] IS NOT NULL AND [GeneratedAtUtc] IS NOT NULL)");
+
                             t.HasCheckConstraint("CK_NotificationRecords_Version_Positive", "[Version] > 0");
                         });
                 });
