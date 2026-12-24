@@ -138,6 +138,7 @@
     <Project Path="tests/integration/SIA.AcademicService.IntegrationTests/SIA.AcademicService.IntegrationTests.csproj" Id="a5c230c2-d3fa-49d7-abdd-475cc4d6fde9" />
     <Project Path="tests/integration/SIA.ProposalReviewFlow.IntegrationTests/SIA.ProposalReviewFlow.IntegrationTests.csproj" />
     <Project Path="tests/integration/SIA.StaffAccountLink.IntegrationTests/SIA.StaffAccountLink.IntegrationTests.csproj" />
+    <Project Path="tests/integration/SIA.NotificationsService.IntegrationTests/SIA.NotificationsService.IntegrationTests.csproj" />
     <Project Path="tests/integration/SIA.WorkflowService.IntegrationTests/SIA.WorkflowService.IntegrationTests.csproj" Id="bd03ebb3-5ae2-46e4-b1e2-b037dbcb1e76" />
   </Folder>
   <Folder Name="/test/Architecture/">

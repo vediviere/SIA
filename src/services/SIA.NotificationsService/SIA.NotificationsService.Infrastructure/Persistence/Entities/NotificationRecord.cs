@@ -16,7 +16,8 @@ public sealed class NotificationRecord
         Guid educationalProgramId,
         Guid academicPeriodId,
         Guid divisionHeadId,
-        int version)
+        int version,
+        string message)
     {
         ValidateIdentifier(sourceEventId, nameof(sourceEventId));
         ValidateRequiredString(sourceEventType, nameof(sourceEventType));
@@ -26,6 +27,7 @@ public sealed class NotificationRecord
         ValidateIdentifier(educationalProgramId, nameof(educationalProgramId));
         ValidateIdentifier(academicPeriodId, nameof(academicPeriodId));
         ValidateIdentifier(divisionHeadId, nameof(divisionHeadId));
+        ValidateRequiredString(message, nameof(message));
 
         if (version <= 0)
         {
@@ -44,6 +46,7 @@ public sealed class NotificationRecord
         AcademicPeriodId = academicPeriodId;
         DivisionHeadId = divisionHeadId;
         Version = version;
+        Message = message.Trim();
     }
 
     public Guid Id { get; private set; }
@@ -53,11 +56,35 @@ public sealed class NotificationRecord
     public Guid CorrelationId { get; private set; }
     public DateTime OccurredAtUtc { get; private set; }
     public DateTime ReceivedAtUtc { get; private set; }
+    public Guid? RecipientUserId { get; private set; }
+    public string Message { get; private set; } = string.Empty;
+    public DateTime? GeneratedAtUtc { get; private set; }
     public Guid ProposalId { get; private set; }
     public Guid EducationalProgramId { get; private set; }
     public Guid AcademicPeriodId { get; private set; }
     public Guid DivisionHeadId { get; private set; }
     public int Version { get; private set; }
+
+    public bool IsPending => RecipientUserId is null && GeneratedAtUtc is null;
+
+    public bool MarkAsGenerated(Guid recipientUserId, DateTime generatedAtUtc)
+    {
+        ValidateIdentifier(recipientUserId, nameof(recipientUserId));
+
+        if (generatedAtUtc == default)
+        {
+            throw new ArgumentException("La fecha de generación es obligatoria.", nameof(generatedAtUtc));
+        }
+
+        if (!IsPending)
+        {
+            return false;
+        }
+
+        RecipientUserId = recipientUserId;
+        GeneratedAtUtc = generatedAtUtc;
+        return true;
+    }
 
     private static void ValidateIdentifier(Guid value, string parameterName)
     {

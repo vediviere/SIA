@@ -11,6 +11,9 @@ public sealed class NotificationRecordConfiguration : IEntityTypeConfiguration<N
         builder.ToTable("NotificationRecords", tableBuilder =>
         {
             tableBuilder.HasCheckConstraint("CK_NotificationRecords_Version_Positive", "[Version] > 0");
+            tableBuilder.HasCheckConstraint(
+                "CK_NotificationRecords_GenerationState",
+                "([RecipientUserId] IS NULL AND [GeneratedAtUtc] IS NULL) OR ([RecipientUserId] IS NOT NULL AND [GeneratedAtUtc] IS NOT NULL)");
         });
 
         builder.HasKey(record => record.Id);
@@ -22,6 +25,9 @@ public sealed class NotificationRecordConfiguration : IEntityTypeConfiguration<N
         builder.Property(record => record.CorrelationId).IsRequired();
         builder.Property(record => record.OccurredAtUtc).IsRequired();
         builder.Property(record => record.ReceivedAtUtc).IsRequired();
+        builder.Property(record => record.RecipientUserId);
+        builder.Property(record => record.Message).HasMaxLength(1000).IsRequired();
+        builder.Property(record => record.GeneratedAtUtc);
         builder.Property(record => record.ProposalId).IsRequired();
         builder.Property(record => record.EducationalProgramId).IsRequired();
         builder.Property(record => record.AcademicPeriodId).IsRequired();
@@ -31,5 +37,11 @@ public sealed class NotificationRecordConfiguration : IEntityTypeConfiguration<N
         builder.HasIndex(record => record.SourceEventId).IsUnique();
         builder.HasIndex(record => record.TenantId);
         builder.HasIndex(record => record.CorrelationId);
+        builder.HasIndex(record => new
+        {
+            record.TenantId,
+            record.DivisionHeadId,
+            record.GeneratedAtUtc
+        });
     }
 }

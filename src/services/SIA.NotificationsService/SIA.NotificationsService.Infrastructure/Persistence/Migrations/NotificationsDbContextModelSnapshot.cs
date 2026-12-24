@@ -22,6 +22,47 @@ namespace SIA.NotificationsService.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("SIA.NotificationsService.Domain.References.DivisionHeadReference", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("DivisionHeadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SourceOccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("TenantId", "DivisionHeadId");
+
+                    b.ToTable("DivisionHeadReferences", (string)null);
+                });
+
+            modelBuilder.Entity("SIA.NotificationsService.Domain.References.PersonAccountReference", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("SourceOccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("TenantId", "PersonId");
+
+                    b.ToTable("PersonAccountReferences", (string)null);
+                });
+
             modelBuilder.Entity("SIA.NotificationsService.Infrastructure.Persistence.Entities.InboxMessage", b =>
                 {
                     b.Property<Guid>("Id")
@@ -85,6 +126,14 @@ namespace SIA.NotificationsService.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("EducationalProgramId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTime?>("GeneratedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<DateTime>("OccurredAtUtc")
                         .HasColumnType("datetime2");
 
@@ -93,6 +142,9 @@ namespace SIA.NotificationsService.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime>("ReceivedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("RecipientUserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("SourceEventId")
                         .HasColumnType("uniqueidentifier");
@@ -117,8 +169,12 @@ namespace SIA.NotificationsService.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId");
 
+                    b.HasIndex("TenantId", "DivisionHeadId", "GeneratedAtUtc");
+
                     b.ToTable("NotificationRecords", null, t =>
                         {
+                            t.HasCheckConstraint("CK_NotificationRecords_GenerationState", "([RecipientUserId] IS NULL AND [GeneratedAtUtc] IS NULL) OR ([RecipientUserId] IS NOT NULL AND [GeneratedAtUtc] IS NOT NULL)");
+
                             t.HasCheckConstraint("CK_NotificationRecords_Version_Positive", "[Version] > 0");
                         });
                 });

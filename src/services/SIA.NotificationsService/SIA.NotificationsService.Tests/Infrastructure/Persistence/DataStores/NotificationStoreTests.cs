@@ -43,6 +43,10 @@ public sealed class NotificationStoreTests
         Assert.Equal(eventData.AcademicPeriodId, record.AcademicPeriodId);
         Assert.Equal(eventData.DivisionHeadId, record.DivisionHeadId);
         Assert.Equal(eventData.Version, record.Version);
+        Assert.Equal(eventData.Message, record.Message);
+        Assert.True(record.IsPending);
+        Assert.Null(record.RecipientUserId);
+        Assert.Null(record.GeneratedAtUtc);
         Assert.NotEqual(default, record.ReceivedAtUtc);
         Assert.NotNull(inbox.ProcessedAtUtc);
         Assert.Equal(0, inbox.RetryCount);
@@ -223,7 +227,8 @@ public sealed class NotificationStoreTests
             Guid.NewGuid(),
             Guid.NewGuid(),
             Guid.NewGuid(),
-            1);
+            1,
+            "La carga académica fue aprobada y está disponible para iniciar la generación de horarios.");
     }
 
     private sealed class ConcurrentEventInsertInterceptor : SaveChangesInterceptor
@@ -331,7 +336,8 @@ public sealed class NotificationStoreTests
             eventData.EducationalProgramId,
             eventData.AcademicPeriodId,
             eventData.DivisionHeadId,
-            eventData.Version);
+            eventData.Version,
+            eventData.Message);
 
         dbContext.NotificationRecords.Add(notificationRecord);
         await dbContext.SaveChangesAsync();
@@ -376,7 +382,8 @@ public sealed class NotificationStoreTests
             existingEventData.EducationalProgramId,
             existingEventData.AcademicPeriodId,
             existingEventData.DivisionHeadId,
-            existingEventData.Version);
+            existingEventData.Version,
+            existingEventData.Message);
 
         dbContext.NotificationRecords.Add(existingRecord);
         await dbContext.SaveChangesAsync();

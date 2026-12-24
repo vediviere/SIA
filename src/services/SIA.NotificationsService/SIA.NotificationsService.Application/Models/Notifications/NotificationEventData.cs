@@ -11,4 +11,5 @@ public sealed record NotificationEventData(
     Guid EducationalProgramId,
     Guid AcademicPeriodId,
     Guid DivisionHeadId,
-    int Version);
+    int Version,
+    string Message);

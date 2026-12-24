@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Reflection;
 using SIA.NotificationsService.Application.Interfaces.DataStores;
 using SIA.NotificationsService.Application.Models.Notifications;
+using SIA.NotificationsService.Domain.References;
 using SIA.NotificationsService.Infrastructure.MessageBus.Consumers;
 using SIA.NotificationsService.Infrastructure.Persistence;
 using SIA.NotificationsService.Infrastructure.Persistence.DataStores;
@@ -38,8 +39,28 @@ public sealed class AcademicLoadApprovedConsumerTests
             await dbContext.Database.EnsureCreatedAsync();
         }
 
-        var harness = await provider.StartTestHarness();
         var integrationEvent = CreateEvent();
+        var personId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        using (var setupScope = provider.CreateScope())
+        {
+            var dbContext = setupScope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
+            dbContext.DivisionHeadReferences.Add(new DivisionHeadReference(
+                integrationEvent.TenantId,
+                integrationEvent.DivisionHeadId,
+                personId,
+                integrationEvent.OccurredAtUtc));
+            dbContext.PersonAccountReferences.Add(new PersonAccountReference(
+                integrationEvent.TenantId,
+                personId,
+                userId,
+                true,
+                integrationEvent.OccurredAtUtc));
+            await dbContext.SaveChangesAsync();
+        }
+
+        var harness = await provider.StartTestHarness();
+        var generationStartedAtUtc = DateTime.UtcNow;
 
         await harness.Bus.Publish(integrationEvent);
 
@@ -67,6 +88,12 @@ public sealed class AcademicLoadApprovedConsumerTests
         Assert.Equal(integrationEvent.AcademicPeriodId, notification.AcademicPeriodId);
         Assert.Equal(integrationEvent.DivisionHeadId, notification.DivisionHeadId);
         Assert.Equal(integrationEvent.Version, notification.Version);
+        Assert.Equal(userId, notification.RecipientUserId);
+        Assert.Equal(
+            "La carga académica fue aprobada. Las cargas están disponibles para iniciar la generación de horarios.",
+            notification.Message);
+        Assert.False(notification.IsPending);
+        Assert.InRange(notification.GeneratedAtUtc!.Value, generationStartedAtUtc, DateTime.UtcNow);
         Assert.NotNull(inbox.ProcessedAtUtc);
         Assert.Equal(0, inbox.RetryCount);
         Assert.Null(inbox.Error);
@@ -118,10 +145,14 @@ public sealed class AcademicLoadApprovedConsumerTests
 
         using var verificationScope = provider.CreateScope();
         var verificationContext = verificationScope.ServiceProvider.GetRequiredService<NotificationsDbContext>();
-        Assert.Equal(1, await verificationContext.NotificationRecords
-            .CountAsync(x => x.SourceEventId == integrationEvent.EventId));
+        var notification = Assert.Single(await verificationContext.NotificationRecords
+            .Where(x => x.SourceEventId == integrationEvent.EventId)
+            .ToListAsync());
         Assert.Equal(1, await verificationContext.InboxMessages
             .CountAsync(x => x.Id == integrationEvent.EventId));
+        Assert.True(notification.IsPending);
+        Assert.Null(notification.RecipientUserId);
+        Assert.Null(notification.GeneratedAtUtc);
     }
 
     [Fact]
@@ -166,6 +197,21 @@ public sealed class AcademicLoadApprovedConsumerTests
             CancellationToken = cancellationToken;
             return Task.FromResult(true);
         }
+
+        public Task ResolvePendingForDivisionHeadAsync(
+            Guid tenantId,
+            Guid divisionHeadId,
+            Guid personId,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task ResolvePendingForPersonAsync(
+            Guid tenantId,
+            Guid personId,
+            Guid userId,
+            bool isActive,
+            CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     public class ConsumeContextProxy : DispatchProxy
